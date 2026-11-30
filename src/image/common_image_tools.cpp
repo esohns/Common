@@ -1332,24 +1332,25 @@ Common_Image_Tools::scale (const Common_Image_Resolution_t& sourceResolution_in,
   ACE_OS::memset (line_sizes_a, 0, sizeof (int[AV_NUM_DATA_POINTERS]));
   ACE_OS::memset (data_pointers_a, 0, sizeof (uint8_t*[AV_NUM_DATA_POINTERS]));
 
-  int result = av_image_fill_linesizes (line_sizes_a,
-                                        sourcePixelFormat_in,
+  int result =
+    av_image_fill_linesizes (line_sizes_a,
+                             sourcePixelFormat_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-                                        static_cast<int> (sourceResolution_in.cx));
+                             static_cast<int> (sourceResolution_in.cx));
 #else
-                                        static_cast<int> (sourceResolution_in.width));
+                             static_cast<int> (sourceResolution_in.width));
 #endif // ACE_WIN32 || ACE_WIN64
   ACE_ASSERT (result >= 0);
   result =
-      av_image_fill_pointers (data_pointers_a,
-                              sourcePixelFormat_in,
+    av_image_fill_pointers (data_pointers_a,
+                            sourcePixelFormat_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-                              static_cast<int> (sourceResolution_in.cy),
+                            static_cast<int> (sourceResolution_in.cy),
 #else
-                              static_cast<int> (sourceResolution_in.height),
+                            static_cast<int> (sourceResolution_in.height),
 #endif // ACE_WIN32 || ACE_WIN64
-                              sourceBuffers_in[0], // *TODO*: this is probably wrong !!!
-                              line_sizes_a);
+                            sourceBuffers_in[0], // *TODO*: this is probably wrong !!!
+                            line_sizes_a);
   ACE_ASSERT (result >= 0); ACE_UNUSED_ARG (result);
   ACE_ASSERT (data_pointers_a[0] == sourceBuffers_in[0]);
   ACE_ASSERT (data_pointers_a[1] == sourceBuffers_in[1]);
@@ -1600,32 +1601,34 @@ Common_Image_Tools::scale (struct SwsContext* context_in,
     goto error;
   } // end IF
 
-  result_2 = av_image_fill_linesizes (in_linesize,
-                                      pixelFormat_in,
+  result_2 =
+    av_image_fill_linesizes (in_linesize,
+                             pixelFormat_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-                                      static_cast<int> (sourceResolution_in.cx));
+                             static_cast<int> (sourceResolution_in.cx));
 #else
-                                      static_cast<int> (sourceResolution_in.width));
-#endif // ACE_WIN32 || ACE_WIN64
-  ACE_ASSERT (result_2 >= 0);
-  result_2 = av_image_fill_linesizes (out_linesize,
-                                      pixelFormat_in,
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-                                      static_cast<int> (targetResolution_in.cx));
-#else
-                                      static_cast<int> (targetResolution_in.width));
+                             static_cast<int> (sourceResolution_in.width));
 #endif // ACE_WIN32 || ACE_WIN64
   ACE_ASSERT (result_2 >= 0);
   result_2 =
-      av_image_fill_pointers (out_data,
-                              pixelFormat_in,
+    av_image_fill_linesizes (out_linesize,
+                             pixelFormat_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-                              targetResolution_in.cy,
+                             static_cast<int> (targetResolution_in.cx));
 #else
-                              targetResolution_in.height,
+                             static_cast<int> (targetResolution_in.width));
 #endif // ACE_WIN32 || ACE_WIN64
-                              targetBuffers_out[0],
-                              out_linesize);
+  ACE_ASSERT (result_2 >= 0);
+  result_2 =
+    av_image_fill_pointers (out_data,
+                            pixelFormat_in,
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+                            targetResolution_in.cy,
+#else
+                            targetResolution_in.height,
+#endif // ACE_WIN32 || ACE_WIN64
+                            targetBuffers_out[0],
+                            out_linesize);
   ACE_ASSERT (result_2 == size_i);
 
   result_2 = sws_scale (context_p,
@@ -1815,13 +1818,151 @@ Common_Image_Tools::load (const std::string& sourceFilePath_in,
 }
 
 bool
+Common_Image_Tools::convert (const Common_Image_Resolution_t& sourceResolution_in,
+                             const std::string& sourceFormat_in,
+                             const uint8_t* sourceBuffer_in,
+                             const std::string& targetFormat_in,
+                             uint8_t*& buffer_out,
+                             size_t& bufferSize_out,
+                             bool setTargetDepthTo8Bit_in)
+{
+  COMMON_TRACE (ACE_TEXT ("Common_Image_Tools::convert"));
+
+  // initialize return value(s)
+  ACE_ASSERT (!buffer_out);
+  bufferSize_out = 0;
+
+  MagickWand* wand_p = NewMagickWand ();
+  ACE_ASSERT (wand_p);
+
+  PixelWand* pixel_wand_p = NewPixelWand ();
+  ACE_ASSERT (pixel_wand_p);
+#if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
+  unsigned int result = 0;
+#else
+  MagickBooleanType result = MagickFalse;
+#endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
+#if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
+  result = MagickReadImage (wand_p,
+                            ACE_TEXT_ALWAYS_CHAR ("XC:"));
+  ACE_ASSERT (result == 1);
+  result = MagickScaleImage (wand_p,
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+                             sourceResolution_in.cx, sourceResolution_in.cy
+#else
+                             sourceResolution_in.width, sourceResolution_in.height
+#endif // ACE_WIN32 || ACE_WIN64
+                            );
+#else
+  result = MagickNewImage (wand_p,
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+                           sourceResolution_in.cx, sourceResolution_in.cy,
+#else
+                           sourceResolution_in.width, sourceResolution_in.height,
+#endif // ACE_WIN32 || ACE_WIN64
+                           pixel_wand_p);
+#endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
+  if (result != MagickTrue)
+  {
+    ExceptionType severity;
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to MagickNewImage(): \"%s\", aborting\n"),
+                ACE_TEXT (MagickGetException (wand_p, &severity))));
+    DestroyPixelWand (pixel_wand_p);
+    DestroyMagickWand (wand_p);
+    return false;
+  } // end IF
+  DestroyPixelWand (pixel_wand_p); pixel_wand_p = NULL;
+
+  result = MagickSetImageFormat (wand_p,
+                                 sourceFormat_in.c_str ());
+  ACE_ASSERT (result == MagickTrue);
+
+#if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
+  ACE_ASSERT (MagickGetImageDepth (wand_p) == 8);
+  ACE_ASSERT (Common_Image_Tools::isIMFormatSizeEqualToNumberOfChannels (sourceFormat_in));
+  size_t image_size_i =
+    sourceFormat_in.size () * MagickGetImageWidth (wand_p) * MagickGetImageHeight (wand_p);
+  result = MagickReadImageBlob (wand_p,
+                                sourceBuffer_in,
+                                image_size_i);
+#else
+  result =
+    MagickImportImagePixels (wand_p,
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+                             0, 0, sourceResolution_in.cx, sourceResolution_in.cy,
+#else
+                             0, 0, sourceResolution_in.width, sourceResolution_in.height,
+#endif // ACE_WIN32 || ACE_WIN64
+                             sourceFormat_in.c_str (),
+                             StorageType::CharPixel,
+                             sourceBuffer_in);
+#endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
+  if (result != MagickTrue)
+  {
+    ExceptionType severity;
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to MagickImportImagePixels(): \"%s\", aborting\n"),
+                ACE_TEXT (MagickGetException (wand_p, &severity))));
+    DestroyMagickWand (wand_p);
+    return false;
+  } // end IF
+
+#if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
+  result = MagickSetImageFormat (wand_p,
+                                 targetFormat_in.c_str ());
+#else
+  result = MagickSetImageFormat (wand_p,
+                                 targetFormat_in.c_str ());
+#endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
+  if (result != MagickTrue)
+  {
+    ExceptionType severity;
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to MagickSetImageFormat(\"%s\"): \"%s\", aborting\n"),
+                ACE_TEXT (targetFormat_in.c_str ()),
+                ACE_TEXT (MagickGetException (wand_p, &severity))));
+    DestroyMagickWand (wand_p);
+    return false;
+  } // end IF
+
+  if (setTargetDepthTo8Bit_in)  
+  {
+    result = MagickSetImageDepth (wand_p, 8);
+    ACE_ASSERT (result == MagickTrue);
+  } // end IF
+
+#if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
+  buffer_out = MagickGetImageBlob (wand_p,
+                                   &bufferSize_out);
+#else
+  buffer_out = MagickGetImageBlob (wand_p,
+                                   &bufferSize_out);
+#endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
+  if (!buffer_out)
+  {
+    ExceptionType severity;
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to MagickGetImageBlob(): \"%s\", aborting\n"),
+                ACE_TEXT (MagickGetException (wand_p, &severity))));
+    DestroyMagickWand (wand_p);
+    return false;
+  } // end IF
+
+  DestroyMagickWand (wand_p); wand_p = NULL;
+
+  return true;
+}
+
+bool
 Common_Image_Tools::scale (const Common_Image_Resolution_t& sourceResolution_in,
                            const std::string& sourceFormat_in,
                            const uint8_t* sourceBuffer_in,
                            Common_Image_Resolution_t& targetResolution_inout,
-                           uint8_t*& buffer_out)
+                           uint8_t*& buffer_out,
+                           bool setTargetDepthTo8Bit_in)
 {
-  COMMON_TRACE (ACE_TEXT ("Common_Image_Tools::load"));
+  COMMON_TRACE (ACE_TEXT ("Common_Image_Tools::scale"));
 
   // initialize return value(s)
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -1965,8 +2106,11 @@ Common_Image_Tools::scale (const Common_Image_Resolution_t& sourceResolution_in,
   // *IMPORTANT NOTE*: "...Set the image depth to 8. If you are using the Q16
   //                   version of ImageMagick, the image depth is promoted from
   //                   8 to 16 when the image is resized. ..."
-  result = MagickSetImageDepth (wand_p, 8);
-  ACE_ASSERT (result == MagickTrue);
+  if (setTargetDepthTo8Bit_in)
+  {
+    result = MagickSetImageDepth (wand_p, 8);
+    ACE_ASSERT (result == MagickTrue);
+  } // end IF
 
   ACE_ASSERT (Common_Image_Tools::isIMFormatSizeEqualToNumberOfChannels (sourceFormat_in));
   ACE_NEW_NORETURN (buffer_out,
@@ -2006,17 +2150,17 @@ Common_Image_Tools::isIMFormatSizeEqualToNumberOfChannels (const std::string& fo
 {
   COMMON_TRACE (ACE_TEXT ("Common_Image_Tools::isIMFormatSizeEqualToNumberOfChannels"));
 
-  if (format_in == ACE_TEXT_ALWAYS_CHAR ("RGB"))
+  if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("RGB")) == 0)
     return true;
-  else if (format_in == ACE_TEXT_ALWAYS_CHAR ("RGBA"))
+  else if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("RGBA")) == 0)
     return true;
-  else if (format_in == ACE_TEXT_ALWAYS_CHAR ("BGR"))
+  else if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("BGR")) == 0)
     return true;
-  else if (format_in == ACE_TEXT_ALWAYS_CHAR ("BGRA"))
+  else if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("BGRA")) == 0)
     return true;
-  else if (format_in == ACE_TEXT_ALWAYS_CHAR ("CMYK"))
+  else if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("CMYK")) == 0)
     return true;
-  else if (format_in == ACE_TEXT_ALWAYS_CHAR ("I"))
+  else if (ACE_OS::strcmp (format_in.c_str (), ACE_TEXT_ALWAYS_CHAR ("I")) == 0)
     return true;
   else
     ACE_DEBUG ((LM_ERROR,

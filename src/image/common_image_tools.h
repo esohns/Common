@@ -181,12 +181,22 @@ class Common_Image_Tools
                     Common_Image_Resolution_t&, // return value: resolution
                     uint8_t*&);                 // return value: buffer
 
+  // *NOTE*: callers need to MagickRelinquishMemory() the returned memory buffer(s) (iff any)
+  static bool convert (const Common_Image_Resolution_t&, // source resolution
+                       const std::string&,               // source blob format (e.g. "RGB", "RGBA", etc)
+                       const uint8_t*,                   // source buffer
+                       const std::string&,               // target blob format (e.g. "RGB", "RGBA", etc)
+                       uint8_t*&,                        // return value: buffer
+                       size_t&,                          // return value: buffer size
+                       bool = false);                    // set target depth to 8-bit ?
+
   // *NOTE*: callers need to delete[] the returned memory buffer(s) (iff any)
   static bool scale (const Common_Image_Resolution_t&, // source resolution
                      const std::string&,               // source blob format (e.g. "RGB", "RGBA", etc)
                      const uint8_t*,                   // source buffer
                      Common_Image_Resolution_t&,       // in/out value: target resolution
-                     uint8_t*&);                       // return value: buffer
+                     uint8_t*&,                        // return value: buffer
+                     bool = false);                    // set target depth to 8-bit ?
 
   static bool isIMFormatSizeEqualToNumberOfChannels (const std::string&); // format (e.g. "RGB", "RGBA", etc)
 

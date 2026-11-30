@@ -29,6 +29,7 @@
 #endif // HAVE_CONFIG_H
 
 #include "common_file_tools.h"
+#include "common_string_tools.h"
 #include "common_tools.h"
 
 #include "common_image_tools.h"
@@ -38,7 +39,11 @@
 #include "common_log_tools.h"
 
 #define TEST_I_SOURCE_FILE_NAME "oak-tree.png"
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#define TEST_I_TARGET_FILE_NAME "outfile.bmp"
+#else
 #define TEST_I_TARGET_FILE_NAME "outfile.rgba"
+#endif // ACE_WIN32 || ACE_WIN64
 
 void
 do_print_usage (const std::string& programName_in)
@@ -150,9 +155,14 @@ do_process_arguments (int argc_in,
 void
 do_work (const std::string& sourceFilePath_in)
 {
-  std::string out_filename = ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME);
-  uint8_t* data_p = NULL;
+  std::string out_filename = Common_File_Tools::getTempDirectory ();
+  out_filename += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  out_filename += ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME);
+  std::string format_string =
+    Common_String_Tools::toupper (Common_File_Tools::fileExtension (out_filename, false));
+  uint8_t* data_p = NULL, *data_2 = NULL;
   Common_Image_Resolution_t resolution_s;
+  size_t blob_size_i = 0;
 
 #if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
 #else
@@ -171,23 +181,45 @@ do_work (const std::string& sourceFilePath_in)
   } // end IF
   ACE_ASSERT (data_p);
 
+  if (ACE_OS::strcmp (format_string.c_str (), ACE_TEXT_ALWAYS_CHAR ("RGBA")))
+  {
+    if (!Common_Image_Tools::convert (resolution_s,
+                                      ACE_TEXT_ALWAYS_CHAR ("RGBA"),
+                                      data_p,
+                                      format_string,
+                                      data_2,
+                                      blob_size_i))
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to Common_Image_Tools::convert(), returning\n")));
+      MagickRelinquishMemory (data_p); data_p = NULL;
+      return;
+    } // end IF
+    ACE_ASSERT (data_2 && blob_size_i);
+    MagickRelinquishMemory (data_p); data_p = NULL;
+  } // end IF
+  else
+  {
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+    blob_size_i = resolution_s.cx * resolution_s.cy * 4;
+#else
+    blob_size_i = resolution_s.width * resolution_s.height * 4;
+#endif // ACE_WIN32 || ACE_WIN64
+    data_2 = data_p;
+  } // end ELSE
+
   FILE* file_p = ::fopen (out_filename.c_str (),
                           ACE_TEXT_ALWAYS_CHAR ("wb"));
   ACE_ASSERT (file_p);
 
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-  size_t size_i = resolution_s.cx * resolution_s.cy * 4;
-#else
-  size_t size_i = resolution_s.width * resolution_s.height * 4;
-#endif // ACE_WIN32 || ACE_WIN64
-  size_t size_2 = ACE_OS::fwrite (static_cast<void*> (data_p),
-                                  size_i,
+  size_t size_2 = ACE_OS::fwrite (static_cast<void*> (data_2),
+                                  blob_size_i,
                                   1,
                                   file_p);
   ACE_ASSERT (1 == size_2);
 
 //error:
-  MagickRelinquishMemory (data_p); data_p = NULL;
+  MagickRelinquishMemory (data_2); data_2 = NULL;
   ACE_OS::fclose (file_p); file_p = NULL;
 
 #if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
