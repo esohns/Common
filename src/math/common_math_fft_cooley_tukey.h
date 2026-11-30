@@ -27,6 +27,8 @@ class Common_Math_FFT_T<ValueType,
   void Compute (unsigned int); // channel
 
   typedef Common_Math_FFT_SampleIterator_T<ValueType> ITERATOR_T;
+  virtual inline ITERATOR_T Iterator () { ACE_ASSERT (false); static ITERATOR_T dummy (NULL); return dummy; }
+
   void CopyIn (unsigned int, // channel
                unsigned int, // #samples
                ITERATOR_T&); // sample iterator

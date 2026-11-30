@@ -48,7 +48,7 @@ class Common_Math_FFT_SampleIterator_T
 
  private:
   ACE_UNIMPLEMENTED_FUNC (Common_Math_FFT_SampleIterator_T ())
-  ACE_UNIMPLEMENTED_FUNC (Common_Math_FFT_SampleIterator_T (const Common_Math_FFT_SampleIterator_T&))
+  // ACE_UNIMPLEMENTED_FUNC (Common_Math_FFT_SampleIterator_T (const Common_Math_FFT_SampleIterator_T&))
   ACE_UNIMPLEMENTED_FUNC (Common_Math_FFT_SampleIterator_T& operator= (const Common_Math_FFT_SampleIterator_T&))
 
   int          sampleByteOrder_; // ACE-style, -1: N/A
@@ -71,6 +71,8 @@ class Common_Math_FFT_T
   void Compute (unsigned int); // channel
 
   typedef Common_Math_FFT_SampleIterator_T<ValueType> ITERATOR_T;
+  virtual inline ITERATOR_T Iterator () { ACE_ASSERT (false); static ITERATOR_T dummy (NULL); return dummy; }
+
   void CopyIn (unsigned int, // channel
                unsigned int, // #samples
                ITERATOR_T&); // sample iterator

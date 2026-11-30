@@ -12,10 +12,10 @@ Common_Math_FFT_SampleIterator_T<ValueType>::Common_Math_FFT_SampleIterator_T (u
  , buffer_ (buffer_in)
  , dataSampleSize_ (0)
  , isSignedSampleFormat_ (true)
+ , isFloatingPointFormat_ (false)
  , reverseEndianness_ (false)
  , soundSampleSize_ (0)
  /////////////////////////////////////////
- , isFloatingPointFormat_ (false)
  , sampleByteOrder_ (ACE_BYTE_ORDER)
 {
   COMMON_TRACE (ACE_TEXT ("Common_Math_FFT_SampleIterator_T::Common_Math_FFT_SampleIterator_T"));
