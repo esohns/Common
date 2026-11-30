@@ -40,7 +40,7 @@ extern "C"
 
 
 #define TEST_I_SOURCE_FILE_NAME "oak-tree.png"
-#define TEST_I_TARGET_FILE_NAME "outfile.data"
+#define TEST_I_TARGET_FILE_NAME "outfile.rgba"
 
 enum Test_I_ModeType
 {
@@ -187,10 +187,13 @@ do_work (int argc_in,
       uint8_t *data_a[AV_NUM_DATA_POINTERS], *data_2[AV_NUM_DATA_POINTERS];
       ACE_OS::memset (&data_a, 0, sizeof (uint8_t* [AV_NUM_DATA_POINTERS]));
       ACE_OS::memset (&data_2, 0, sizeof (uint8_t* [AV_NUM_DATA_POINTERS]));
-      std::string out_filename = ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME);
+
+      std::string out_filename = Common_File_Tools::getTempDirectory ();
+      out_filename += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+      out_filename += ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME);
+      std::string format_string =
+        Common_String_Tools::toupper (Common_File_Tools::fileExtension (out_filename, false));
       std::ofstream file_stream;
-      //std::string file_extension_string =
-      //    Common_File_Tools::fileExtension (sourceFilePath_in, false);
 
       if (!Common_Image_Tools::load (sourceFilePath_in,
                                      //Common_Image_Tools::stringToCodecId (Common_String_Tools::toupper (file_extension_string)),
