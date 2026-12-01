@@ -35,7 +35,8 @@ bus_call (GstBus*     bus,
           GstMessage* msg,
           gpointer    data)
 {
-  GMainLoop* loop = (GMainLoop*)data;
+  GMainLoop* loop = static_cast<GMainLoop*> (data);
+  ACE_ASSERT (loop);
 
   switch (GST_MESSAGE_TYPE (msg))
   {
@@ -80,15 +81,14 @@ bus_call (GstBus*     bus,
 //  GstPad* sinkpad;
 //  GstElement* decoder = (GstElement*)data;
 //
-//  /* We can now link this pad with the vorbis-decoder sink pad */
 //  ACE_DEBUG ((LM_INFO,
 //              ACE_TEXT ("dynamic pad created, linking demuxer/decoder\n")));
 //
-//  sinkpad = gst_element_get_static_pad (decoder, "sink");
+//  sinkpad = gst_element_get_static_pad (decoder, ACE_TEXT_ALWAYS_CHAR ("sink"));
 //
 //  gst_pad_link (pad, sinkpad);
 //
-//  gst_object_unref (sinkpad);
+//  gst_object_unref (GST_OBJECT (sinkpad));
 //}
 
 //////////////////////////////////////////
@@ -107,7 +107,7 @@ do_print_usage (const std::string& programName_in)
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
-  std::string path_root = Common_File_Tools::getWorkingDirectory ();
+  // std::string path_root = Common_File_Tools::getWorkingDirectory ();
     //Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
     //                                                  ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
     //                                                  false);
@@ -119,12 +119,7 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
-  std::string source_file_path = path_root;
-  source_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  source_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source MP3 file [")
-            << source_file_path
-            << ACE_TEXT_ALWAYS_CHAR ("]")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source MP3 file")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m       : program mode [")
             << 0
@@ -143,15 +138,13 @@ do_process_arguments (int argc_in,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
-  std::string path_root = Common_File_Tools::getWorkingDirectory ();
+  // std::string path_root = Common_File_Tools::getWorkingDirectory ();
     //Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
     //                                                  ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
     //                                                  false);
 
   // initialize results
-  sourceFilePath_out = path_root;
-  sourceFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  sourceFilePath_out += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
+  sourceFilePath_out.clear ();
   mode_out = TEST_I_MODE_DEFAULT;
   traceInformation_out = false;
 
@@ -234,75 +227,151 @@ do_work (int argc_in,
     {
       GMainLoop* loop;
 
-      GstElement* pipeline, *source, *demuxer, *decoder, *resample, *convert, *sink;
+      GstElement* pipeline, *source, *demuxer, *decoder, *resample, *audio_convert, *audio_sink;
+      GstElement* tee, *audio_queue, *vis_queue, *audio_convert_2, *visualizer, *video_caps, *video_convert, *video_sink;
+
+      GstCaps* caps;
+
+      GstPad* tee_audio_pad, *tee_vis_pad;
+      GstPad* queue_audio_pad, *queue_vis_pad;
+
       GstBus* bus;
       guint bus_watch_id;
 
       loop = g_main_loop_new (NULL, FALSE);
+      ACE_ASSERT (loop);
 
-      /* Create gstreamer elements */
-      pipeline = gst_pipeline_new (ACE_TEXT_ALWAYS_CHAR ("audio-player"));
-      source   = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("filesrc"),        ACE_TEXT_ALWAYS_CHAR ("file-source"));
-      demuxer  = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpegaudioparse"), ACE_TEXT_ALWAYS_CHAR ("demuxer"));
-      decoder  = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpg123audiodec"), ACE_TEXT_ALWAYS_CHAR ("decoder"));
-      resample = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioresample"),  ACE_TEXT_ALWAYS_CHAR ("resample"));
-      convert  = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioconvert"),   ACE_TEXT_ALWAYS_CHAR ("converter"));
-      sink     = gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("autoaudiosink"),  ACE_TEXT_ALWAYS_CHAR ("audio-output"));
+      /* create elements */
+      pipeline =
+        gst_pipeline_new (ACE_TEXT_ALWAYS_CHAR ("mp3 audio player"));
 
-      if (!pipeline || !source || !demuxer || !decoder || !convert || !sink)
+      source =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("filesrc"), ACE_TEXT_ALWAYS_CHAR ("source"));
+      demuxer =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpegaudioparse"), ACE_TEXT_ALWAYS_CHAR ("demuxer"));
+      decoder =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpg123audiodec"), ACE_TEXT_ALWAYS_CHAR ("decoder"));
+      resample =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioresample"),  ACE_TEXT_ALWAYS_CHAR ("resample"));
+      audio_convert =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioconvert"),   ACE_TEXT_ALWAYS_CHAR ("audioconv"));
+      audio_convert_2 =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioconvert"),   ACE_TEXT_ALWAYS_CHAR ("audioconv_2"));
+      audio_sink =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("autoaudiosink"),  ACE_TEXT_ALWAYS_CHAR ("audiosink"));
+
+      tee =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("tee"), ACE_TEXT_ALWAYS_CHAR ("tee"));
+      audio_queue =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("queue"), ACE_TEXT_ALWAYS_CHAR ("audio_queue"));
+      vis_queue =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("queue"), ACE_TEXT_ALWAYS_CHAR ("vis_queue"));
+      visualizer =
+        // gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("goom"), ACE_TEXT_ALWAYS_CHAR ("visualizer"));
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("spectrascope"), ACE_TEXT_ALWAYS_CHAR ("visualizer"));
+      video_caps =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("capsfilter"), ACE_TEXT_ALWAYS_CHAR ("videocaps"));
+      video_convert =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("videoconvert"), ACE_TEXT_ALWAYS_CHAR ("videoconv"));
+      video_sink =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("autovideosink"), ACE_TEXT_ALWAYS_CHAR ("videosink"));
+
+      if (!pipeline || !source || !demuxer || !decoder || !resample || !audio_convert || !audio_sink ||
+          !tee || !audio_queue || !vis_queue || !audio_convert_2 || !visualizer || !video_caps || !video_convert || !video_sink)
       {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("failed to create filter element, returning\n")));
         return;
       } // end IF
 
-      /* Set up the pipeline */
+      /* set up the pipeline */
 
-      /* we set the input filename to the source element */
-      g_object_set (G_OBJECT (source), ACE_TEXT_ALWAYS_CHAR ("location"), sourceFilePath_in.c_str (), NULL);
+      /* set the input filename to the source element */
+      g_object_set (G_OBJECT (source),
+                    ACE_TEXT_ALWAYS_CHAR ("location"), sourceFilePath_in.c_str (),
+                    NULL);
 
       /* we add a message handler */
       bus = gst_pipeline_get_bus (GST_PIPELINE (pipeline));
+      ACE_ASSERT (bus);
       bus_watch_id = gst_bus_add_watch (bus, bus_call, loop);
-      gst_object_unref (bus);
+      gst_object_unref (bus); bus = NULL;
 
-      /* we add all elements into the pipeline */
-      /* file-source | ogg-demuxer | vorbis-decoder | converter | alsa-output */
+      // configure video output
+      // *IMPORTANT NOTE*: goom will not work without this
+      caps =
+        gst_caps_from_string (ACE_TEXT_ALWAYS_CHAR ("video/x-raw,width=320,height=240,framerate=30/1"));
+      ACE_ASSERT (caps);
+      g_object_set (G_OBJECT (video_caps),
+                    ACE_TEXT_ALWAYS_CHAR ("caps"), caps,
+                    NULL);
+      gst_caps_unref (caps);
+
+      /* add all elements into the pipeline */
       gst_bin_add_many (GST_BIN (pipeline),
-                        source, demuxer, decoder, resample, convert, sink, NULL);
+                        source, demuxer, decoder, tee,
+                        audio_queue, audio_convert, audio_sink,
+                        vis_queue, audio_convert_2, resample, visualizer, video_caps, video_convert, video_sink,
+                        NULL);
 
-      /* we link the elements together */
-      /* file-source -> demuxer ~> decoder -> resample --> converter -> output */
+      /* link the elements together */
       gst_element_link (source, demuxer);
-      gst_element_link (demuxer, decoder);
-      gst_element_link_many (decoder, resample, convert, sink, NULL);
-      //g_signal_connect (demuxer, "pad-added", G_CALLBACK (on_pad_added), decoder);
-
       /* note that the demuxer will be linked to the decoder dynamically.
          The reason is that Ogg may contain various streams (for example
          audio and video). The source pad(s) will be created at run time,
          by the demuxer when it detects the amount and nature of streams.
          Therefore we connect a callback function which will be executed
          when the "pad-added" is emitted.*/
+      //g_signal_connect (demuxer, "pad-added", G_CALLBACK (on_pad_added), decoder);
+      gst_element_link_many (demuxer, decoder, tee,
+                             NULL);
+      gst_element_link_many (audio_queue, audio_convert, audio_sink,
+                             NULL);
+      gst_element_link_many (vis_queue, audio_convert_2, resample, visualizer, video_caps, video_convert, video_sink,
+                             NULL);
 
+      /* request and link tee pads to both queues */
+      tee_audio_pad =
+        gst_element_request_pad_simple (tee, ACE_TEXT_ALWAYS_CHAR ("src_%u"));
+      queue_audio_pad =
+        gst_element_get_static_pad (audio_queue, ACE_TEXT_ALWAYS_CHAR ("sink"));
+      tee_vis_pad =
+        gst_element_request_pad_simple (tee, ACE_TEXT_ALWAYS_CHAR ("src_%u"));
+      queue_vis_pad =
+        gst_element_get_static_pad (vis_queue, ACE_TEXT_ALWAYS_CHAR ("sink"));
 
-      /* Set the pipeline to "playing" state*/
+      if (gst_pad_link (tee_audio_pad, queue_audio_pad) != GST_PAD_LINK_OK ||
+          gst_pad_link (tee_vis_pad, queue_vis_pad) != GST_PAD_LINK_OK)
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to link tee element, returning\n")));
+        goto clean;
+      } // end IF
+      gst_object_unref (GST_OBJECT (queue_audio_pad)); queue_audio_pad = NULL;
+      gst_object_unref (GST_OBJECT (queue_vis_pad)); queue_vis_pad = NULL;
+
+      /* set the pipeline to "playing" state*/
       ACE_DEBUG ((LM_INFO,
                   ACE_TEXT ("now playing \"%s\"\n"),
                   ACE_TEXT (sourceFilePath_in.c_str ())));
       gst_element_set_state (pipeline, GST_STATE_PLAYING);
 
-      /* Iterate */
+      /* iterate */
       ACE_DEBUG ((LM_INFO,
                   ACE_TEXT ("running...\n")));
       g_main_loop_run (loop);
 
-      /* Out of the main loop, clean up nicely */
+      /* out of the main loop, clean up nicely */
       ACE_DEBUG ((LM_INFO,
                   ACE_TEXT ("running...DONE\n")));
       gst_element_set_state (pipeline, GST_STATE_NULL);
 
+clean:
       // clean up
+      gst_element_release_request_pad (tee, tee_audio_pad);
+      gst_element_release_request_pad (tee, tee_vis_pad);
+      gst_object_unref (GST_OBJECT (tee_audio_pad));
+      gst_object_unref (GST_OBJECT (tee_vis_pad));
       gst_object_unref (GST_OBJECT (pipeline));
       g_source_remove (bus_watch_id);
       g_main_loop_unref (loop);
@@ -354,13 +423,11 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value user_time, system_time;
 
   // step1a set defaults
-  std::string path_root = Common_File_Tools::getWorkingDirectory ();
+  // std::string path_root = Common_File_Tools::getWorkingDirectory ();
     //Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
     //                                                  ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
     //                                                  false);
-  std::string source_file_path = path_root;
-  source_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  source_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
+  std::string source_file_path;
   enum Test_I_ModeType mode_type_e = TEST_I_MODE_DEFAULT;
   bool trace_information = false;
   std::string log_file_name;
