@@ -51,16 +51,16 @@ bus_call (GstBus*     bus,
     }
     case GST_MESSAGE_ERROR:
     {
-      gchar  *debug;
-      GError *error;
+      gchar*  debug;
+      GError* error;
 
       gst_message_parse_error (msg, &error, &debug);
-      g_free (debug);
-
       ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("error: \"%s\", aborting\n"),
-                  ACE_TEXT (error->message)));
+                  ACE_TEXT ("error: \"%s\": \"%s\", aborting\n"),
+                  ACE_TEXT (error->message),
+                  ACE_TEXT (debug)));
       g_error_free (error);
+      g_free (debug);
 
       g_main_loop_quit (loop);
 
@@ -227,8 +227,10 @@ do_work (int argc_in,
     {
       GMainLoop* loop;
 
-      GstElement* pipeline, *source, *demuxer, *decoder, *resample, *audio_convert, *audio_sink;
-      GstElement* tee, *audio_queue, *vis_queue, *audio_convert_2, *visualizer, *video_caps, *video_convert, *video_sink;
+      GstElement* pipeline, *source, *demuxer, *decoder, *audio_convert, *resample, *audio_sink;
+      GstElement* tee, *audio_queue, *vis_queue, *audio_convert_2, *resample_2, *visualizer, *video_caps, *video_convert, *video_sink;
+
+      GstClock* system_clock;
 
       GstCaps* caps;
 
@@ -237,6 +239,9 @@ do_work (int argc_in,
 
       GstBus* bus;
       guint bus_watch_id;
+
+      gboolean result;
+      GstStateChangeReturn result_2;
 
       loop = g_main_loop_new (NULL, FALSE);
       ACE_ASSERT (loop);
@@ -251,12 +256,14 @@ do_work (int argc_in,
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpegaudioparse"), ACE_TEXT_ALWAYS_CHAR ("demuxer"));
       decoder =
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("mpg123audiodec"), ACE_TEXT_ALWAYS_CHAR ("decoder"));
-      resample =
-        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioresample"),  ACE_TEXT_ALWAYS_CHAR ("resample"));
       audio_convert =
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioconvert"),   ACE_TEXT_ALWAYS_CHAR ("audioconv"));
+      resample =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioresample"),  ACE_TEXT_ALWAYS_CHAR ("resample"));
       audio_convert_2 =
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioconvert"),   ACE_TEXT_ALWAYS_CHAR ("audioconv_2"));
+      resample_2 =
+        gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("audioresample"),  ACE_TEXT_ALWAYS_CHAR ("resample_2"));
       audio_sink =
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("autoaudiosink"),  ACE_TEXT_ALWAYS_CHAR ("audiosink"));
 
@@ -276,8 +283,8 @@ do_work (int argc_in,
       video_sink =
         gst_element_factory_make (ACE_TEXT_ALWAYS_CHAR ("autovideosink"), ACE_TEXT_ALWAYS_CHAR ("videosink"));
 
-      if (!pipeline || !source || !demuxer || !decoder || !resample || !audio_convert || !audio_sink ||
-          !tee || !audio_queue || !vis_queue || !audio_convert_2 || !visualizer || !video_caps || !video_convert || !video_sink)
+      if (!pipeline || !source || !demuxer || !decoder || !audio_convert || !resample || !audio_sink ||
+          !tee || !audio_queue || !vis_queue || !audio_convert_2 || !resample_2 || !visualizer || !video_caps || !video_convert || !video_sink)
       {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("failed to create filter element, returning\n")));
@@ -285,11 +292,18 @@ do_work (int argc_in,
       } // end IF
 
       /* set up the pipeline */
+      system_clock = gst_system_clock_obtain ();
+      ACE_ASSERT (system_clock);
+      gst_pipeline_use_clock (GST_PIPELINE (pipeline), system_clock);
+      gst_object_unref (system_clock); system_clock = NULL;
 
       /* set the input filename to the source element */
       g_object_set (G_OBJECT (source),
                     ACE_TEXT_ALWAYS_CHAR ("location"), sourceFilePath_in.c_str (),
                     NULL);
+      //g_object_set (G_OBJECT (video_sink),
+      //              ACE_TEXT_ALWAYS_CHAR ("sync"), FALSE,
+      //              NULL);
 
       /* we add a message handler */
       bus = gst_pipeline_get_bus (GST_PIPELINE (pipeline));
@@ -308,14 +322,18 @@ do_work (int argc_in,
       gst_caps_unref (caps);
 
       /* add all elements into the pipeline */
+      //gst_bin_add_many (GST_BIN (pipeline),
+      //                  source, demuxer, decoder, audio_convert, resample, audio_sink,
+      //                  NULL);
       gst_bin_add_many (GST_BIN (pipeline),
                         source, demuxer, decoder, tee,
-                        audio_queue, audio_convert, audio_sink,
-                        vis_queue, audio_convert_2, resample, visualizer, video_caps, video_convert, video_sink,
+                        audio_queue, audio_convert, resample, audio_sink,
+                        vis_queue, audio_convert_2, resample_2, visualizer, video_caps, video_convert, video_sink,
                         NULL);
 
       /* link the elements together */
-      gst_element_link (source, demuxer);
+      result = gst_element_link (source, demuxer);
+      ACE_ASSERT (result);
       /* note that the demuxer will be linked to the decoder dynamically.
          The reason is that Ogg may contain various streams (for example
          audio and video). The source pad(s) will be created at run time,
@@ -323,12 +341,23 @@ do_work (int argc_in,
          Therefore we connect a callback function which will be executed
          when the "pad-added" is emitted.*/
       //g_signal_connect (demuxer, "pad-added", G_CALLBACK (on_pad_added), decoder);
-      gst_element_link_many (demuxer, decoder, tee,
-                             NULL);
-      gst_element_link_many (audio_queue, audio_convert, audio_sink,
-                             NULL);
-      gst_element_link_many (vis_queue, audio_convert_2, resample, visualizer, video_caps, video_convert, video_sink,
-                             NULL);
+
+      //result =
+      //  gst_element_link_many (demuxer, decoder, audio_convert, resample, audio_sink,
+      //                         NULL);
+      //ACE_ASSERT (result);
+
+      result = gst_element_link_many (demuxer, decoder, tee,
+                                      NULL);
+      ACE_ASSERT (result);
+      result =
+        gst_element_link_many (audio_queue, audio_convert, resample, audio_sink,
+                               NULL);
+      ACE_ASSERT (result);
+      result =
+        gst_element_link_many (vis_queue, audio_convert_2, resample_2, visualizer, video_caps, video_convert, video_sink,
+                               NULL);
+      ACE_ASSERT (result);
 
       /* request and link tee pads to both queues */
       tee_audio_pad =
@@ -354,7 +383,8 @@ do_work (int argc_in,
       ACE_DEBUG ((LM_INFO,
                   ACE_TEXT ("now playing \"%s\"\n"),
                   ACE_TEXT (sourceFilePath_in.c_str ())));
-      gst_element_set_state (pipeline, GST_STATE_PLAYING);
+      result_2 = gst_element_set_state (pipeline, GST_STATE_PLAYING);
+      ACE_ASSERT (result_2 != GST_STATE_CHANGE_FAILURE);
 
       /* iterate */
       ACE_DEBUG ((LM_INFO,
