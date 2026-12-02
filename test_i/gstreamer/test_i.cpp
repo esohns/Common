@@ -305,7 +305,7 @@ do_work (int argc_in,
       //              ACE_TEXT_ALWAYS_CHAR ("sync"), FALSE,
       //              NULL);
 
-      /* we add a message handler */
+      /* add a message handler */
       bus = gst_pipeline_get_bus (GST_PIPELINE (pipeline));
       ACE_ASSERT (bus);
       bus_watch_id = gst_bus_add_watch (bus, bus_call, loop);
