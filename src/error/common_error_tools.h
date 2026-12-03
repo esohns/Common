@@ -21,19 +21,20 @@
 #ifndef COMMON_ERROR_TOOLS_H
 #define COMMON_ERROR_TOOLS_H
 
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
 #include <string>
+
+#include "ace/Global_Macros.h"
+
+//#include "common_iinitialize.h"
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#include "common_macros.h"
+#endif // ACE_WIN32 || ACE_WIN64
+
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
 #else
 #if defined (X11_SUPPORT)
 struct _XDisplay;
 #endif // X11_SUPPORT
-#endif // ACE_WIN32 || ACE_WIN64
-
-#include "ace/Global_Macros.h"
-
-#include "common_iinitialize.h"
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-#include "common_macros.h"
 #endif // ACE_WIN32 || ACE_WIN64
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -119,6 +120,10 @@ class Common_Error_Tools
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   static bool initializeDebugHeap (const std::string&); // package name
   static void finalizeDebugHeap ();
+#endif // ACE_WIN32 || ACE_WIN64
+
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  static terminate_handler       terminateHandler;
 #endif // ACE_WIN32 || ACE_WIN64
 };
 

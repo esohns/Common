@@ -56,6 +56,8 @@
 ACE_HANDLE Common_Error_Tools::debugHeapLogFileHandle = ACE_INVALID_HANDLE;
 HMODULE Common_Error_Tools::debugHelpModule = NULL;
 Common_Error_Tools::MiniDumpWriteDumpFunc_t Common_Error_Tools::miniDumpWriteDumpFunc = NULL;
+
+terminate_handler Common_Error_Tools::terminateHandler = NULL;
 #endif // ACE_WIN32 || ACE_WIN64
 
 //////////////////////////////////////////
@@ -115,7 +117,7 @@ common_error_win32_default_seh_handler (struct _EXCEPTION_POINTERS* exceptionInf
   ACE_ASSERT (exceptionInformation_in);
   ACE_ASSERT (exceptionInformation_in->ExceptionRecord);
 
-#ifdef _M_IX86
+#if defined (_M_IX86) // x86 ?
   if (exceptionInformation_in->ExceptionRecord->ExceptionCode == EXCEPTION_STACK_OVERFLOW)  
   {
     // ensure that there is enough space...
@@ -219,9 +221,14 @@ Common_Error_Tools::initialize ()
   ACE_ASSERT (Common_Error_Tools::debugHeapLogFileHandle != ACE_INVALID_HANDLE);
 
 continue_:
-#endif /* ACE_WIN32 || ACE_WIN64 */
+#endif // ACE_WIN32 || ACE_WIN64
 
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  Common_Error_Tools::terminateHandler =
+    std::set_terminate (common_error_default_terminate_function);
+#else
   std::set_terminate (common_error_default_terminate_function);
+#endif // ACE_WIN32 || ACE_WIN64
 }
 
 void
@@ -233,15 +240,19 @@ Common_Error_Tools::finalize ()
   if (Common_Error_Tools::debugHelpModule)
     Common_Error_Tools::enableCoreDump (false);
   ACE_ASSERT (!Common_Error_Tools::debugHelpModule);
-#endif /* ACE_WIN32 || ACE_WIN64 */
+#endif // ACE_WIN32 || ACE_WIN64
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   if (Common_Error_Tools::debugHeapLogFileHandle != ACE_INVALID_HANDLE)
     Common_Error_Tools::finalizeDebugHeap ();
   ACE_ASSERT (Common_Error_Tools::debugHeapLogFileHandle == ACE_INVALID_HANDLE);
-#endif /* ACE_WIN32 || ACE_WIN64 */
+#endif // ACE_WIN32 || ACE_WIN64
 
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  std::set_terminate (Common_Error_Tools::terminateHandler);
+#else
   std::set_terminate (NULL);
+#endif // ACE_WIN32 || ACE_WIN64
 }
 
 bool
@@ -260,13 +271,14 @@ Common_Error_Tools::inDebugSession ()
   int result_2 = -1;
   ACE_TCHAR* tracer_pid_p = NULL;
 
-  status_fd = ACE_OS::open (ACE_TEXT_ALWAYS_CHAR ("/proc/self/status"),
-                            O_RDONLY);
+  status_fd =
+    ACE_OS::open (ACE_TEXT_ALWAYS_CHAR (COMMON_ERROR_LINUX_PROC_STATUS_FILE),
+                  O_RDONLY);
   if (unlikely (status_fd == -1))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE_OS::open(%s): \"%m\", aborting\n"),
-                ACE_TEXT ("/proc/self/status")));
+                ACE_TEXT (COMMON_ERROR_LINUX_PROC_STATUS_FILE)));
     return false; // *WARNING*: potentially false negative
   } // end IF
   ACE_OS::memset (buffer_a, 0, sizeof (ACE_TCHAR[BUFSIZ]));
@@ -277,7 +289,7 @@ Common_Error_Tools::inDebugSession ()
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE_OS::read(%s): \"%m\", aborting\n"),
-                ACE_TEXT ("/proc/self/status")));
+                ACE_TEXT (COMMON_ERROR_LINUX_PROC_STATUS_FILE)));
     goto clean;
   } // end IF
   tracer_pid_p =
@@ -300,13 +312,13 @@ clean:
     if (unlikely (result_2 == -1))
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("failed to ACE_OS::close(%s): \"%m\", continuing\n"),
-                  ACE_TEXT ("/proc/self/status")));
+                  ACE_TEXT (COMMON_ERROR_LINUX_PROC_STATUS_FILE)));
   } // end IF
 #else
   ACE_ASSERT (false);
   ACE_NOTSUP_RETURN (false);
   ACE_NOTREACHED (return false;)
-#endif
+#endif // ACE_WIN32 || ACE_WIN64 || ACE_LINUX
 
   return result;
 }
@@ -471,6 +483,7 @@ continue_:
 
   return true;
 }
+
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 bool
 Common_Error_Tools::generateCoreDump (const std::string& programName_in,

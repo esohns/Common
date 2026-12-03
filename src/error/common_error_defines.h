@@ -28,6 +28,8 @@
 #endif // ACE_WIN32 || ACE_WIN64
 
 #if defined (ACE_LINUX)
+#define COMMON_ERROR_LINUX_PROC_STATUS_FILE           "/proc/self/status"
+
 #define COMMON_ERROR_LINUX_PROC_STATUS_TRACER_PID_KEY "TracerPid"
 #endif // ACE_LINUX
 
