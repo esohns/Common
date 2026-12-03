@@ -398,7 +398,7 @@ Common_String_Tools::isspace (const std::string& string_in)
   for (std::string::size_type i = 0;
        i < string_in.size ();
        ++i)
-    if (!std::isspace (static_cast<int> (string_in[i])))
+    if (!std::isspace (static_cast<unsigned char> (string_in[i])))
       return false;
 
   return true;

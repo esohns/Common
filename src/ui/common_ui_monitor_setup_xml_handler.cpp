@@ -52,25 +52,25 @@ Common_UI_MonitorSetup_XML_Handler::characters (const ACEXML_Char* chars_in,
     case COMMON_UI_MONITORSETUP_PARSERSTATE_X:
     {
       parserContextHandle_->current.clippingArea.x =
-          static_cast<short>(ACE_OS::atoi (chars_in));
+        static_cast<ACE_INT16> (ACE_OS::atoi (chars_in));
       parserContextHandle_->state =
-          COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
       break;
     }
     case COMMON_UI_MONITORSETUP_PARSERSTATE_Y:
     {
       parserContextHandle_->current.clippingArea.y =
-          static_cast<short>(ACE_OS::atoi (chars_in));
+        static_cast<ACE_INT16> (ACE_OS::atoi (chars_in));
       parserContextHandle_->state =
-          COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
       break;
     }
     case COMMON_UI_MONITORSETUP_PARSERSTATE_PRIMARY:
     {
       parserContextHandle_->current.primary =
-          !ACE_OS::strcmp (chars_in, ACE_TEXT_ALWAYS_CHAR ("yes"));
+        !ACE_OS::strcmp (chars_in, ACE_TEXT_ALWAYS_CHAR ("yes"));
       parserContextHandle_->state =
-          COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
       break;
     }
     case COMMON_UI_MONITORSETUP_PARSERSTATE_CONNECTOR:
@@ -83,17 +83,17 @@ Common_UI_MonitorSetup_XML_Handler::characters (const ACEXML_Char* chars_in,
     case COMMON_UI_MONITORSETUP_PARSERSTATE_WIDTH:
     {
       parserContextHandle_->current.clippingArea.width =
-          static_cast<unsigned short>(ACE_OS::atoi (chars_in));
+        static_cast<ACE_UINT16> (ACE_OS::atoi (chars_in));
       parserContextHandle_->state =
-          COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
       break;
     }
     case COMMON_UI_MONITORSETUP_PARSERSTATE_HEIGHT:
     {
       parserContextHandle_->current.clippingArea.height =
-          static_cast<unsigned short>(ACE_OS::atoi (chars_in));
+        static_cast<ACE_UINT16> (ACE_OS::atoi (chars_in));
       parserContextHandle_->state =
-          COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
       break;
     }
     default:
@@ -122,11 +122,10 @@ Common_UI_MonitorSetup_XML_Handler::startElement (const ACEXML_Char* namespaceUR
                        ACE_TEXT_ALWAYS_CHAR ("logicalmonitor")))
   {
     parserContextHandle_->state =
-        COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
+      COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR;
     return;
   } // end IF
-  if (parserContextHandle_->state !=
-      COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR)
+  if (parserContextHandle_->state != COMMON_UI_MONITORSETUP_PARSERSTATE_LOGICALMONITOR)
     return;
 
   if (!ACE_OS::strcmp (localname_in,

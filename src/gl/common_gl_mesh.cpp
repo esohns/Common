@@ -94,7 +94,7 @@ Common_GL_Mesh::Common_GL_Mesh (Common_GL_Model* model_in,
   struct Common_GL_Vertex vertex_s;
   vertex_s.color = {1.0f, 1.0f, 1.0f, 1.0f}; // opaque white
   for (unsigned int i = 0; i < mesh_in.mNumVertices; ++i)
-  {
+  { ACE_ASSERT (mesh_in.HasPositions ());
     const aiVector3D& position_r = mesh_in.mVertices[i];
     vertex_s.position = {position_r.x, position_r.y, position_r.z};
     if (likely (mesh_in.HasNormals ()))
@@ -111,7 +111,7 @@ Common_GL_Mesh::Common_GL_Mesh (Common_GL_Model* model_in,
     //   vertex_s.color = {1.0f, 1.0f, 1.0f, 1.0f}; // opaque white
     if (likely (mesh_in.HasTextureCoords (0)))
     {
-      const aiVector3D& tex_coord_r = mesh_in.mVertices[i];
+      const aiVector3D& tex_coord_r = mesh_in.mTextureCoords[0][i];
       vertex_s.uv = {tex_coord_r.x, tex_coord_r.y };
     } // end IF
     // else

@@ -80,7 +80,7 @@ class Common_Process_Tools
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 #else
   // *NOTE*: as used by polkit (i.e. queries /proc/self/stat)
-  static uint64_t getStartTime ();
+  static ACE_UINT64 getStartTime ();
 #endif // ACE_WIN32 || ACE_WIN64
 
  private:

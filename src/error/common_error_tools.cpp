@@ -702,9 +702,11 @@ fallback:
 
   // strip trailing newline ?
 strip_newline:
+  ACE_ASSERT (!result.empty ());
   if (result[result.size () - 1] == '\n')
   {
     result.erase (--result.end ());
+    ACE_ASSERT (result[result.size () - 1] == '\r');
     result.erase (--result.end ());
   } // end IF
 

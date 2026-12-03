@@ -402,8 +402,7 @@ Common_Timer_Tools::ISO8601ToTimestamp (const std::string& timestamp_in,
   converter.clear ();
   converter.str (input_string);
   converter >> char_c;
-  if (char_c == 'Z'); // Zulu time ?
-  else
+  if (char_c != 'Z') // Zulu time ?
   {
     regex_string =
       ACE_TEXT_ALWAYS_CHAR ("^(\\+|\\-)([[:digit:]]{1,2}):([[:digit:]]{2})$");
@@ -432,7 +431,14 @@ Common_Timer_Tools::ISO8601ToTimestamp (const std::string& timestamp_in,
     converter >> tm_gmtoff_out;
     if (char_c == '-')
       tm_gmtoff_out = -tm_gmtoff_out;
-  } // end ELSE
+    tm_s.tm_hour += tm_gmtoff_out;
+
+    unsigned int minutes_offset_i = 0;
+    converter.clear ();
+    converter.str (match_results_2[3].str ());
+    converter >> minutes_offset_i;
+    tm_s.tm_min += minutes_offset_i;
+  } // end IF
 
   // *IMPORTANT NOTE*: mktime returns local time !
   time_t time = ACE_OS::mktime (&tm_s);

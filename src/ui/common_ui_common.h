@@ -21,12 +21,12 @@
 #ifndef COMMON_UI_COMMON_H
 #define COMMON_UI_COMMON_H
 
-#include <cstdint>
 #include <limits>
 #include <list>
 #include <string>
 #include <vector>
 
+#include "ace/Basic_Types.h"
 #include "ace/Condition_Thread_Mutex.h"
 #include "ace/Containers_T.h"
 #include "ace/OS.h"
@@ -38,8 +38,8 @@
 // #######################################
 struct Common_UI_Rectangle
 {
-  short x, y;
-  unsigned short width, height;
+  ACE_INT16 x, y;
+  ACE_UINT16 width, height;
 };
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -55,8 +55,8 @@ struct common_ui_resolution_equal
 #else
 struct Common_UI_Resolution
 {
-  unsigned int width;
-  unsigned int height;
+  ACE_UINT32 width;
+  ACE_UINT32 height;
 };
 typedef struct Common_UI_Resolution Common_UI_Resolution_t;
 struct common_ui_resolution_less
@@ -157,21 +157,21 @@ struct Common_UI_DisplayDevice
     //ACE_ASSERT (result);
     ACE_OS::memset (&clippingArea, 0, sizeof (struct tagRECT));
 #else
-    ACE_OS::memset (&clippingArea, 0, sizeof (Common_UI_Rectangle));
+    ACE_OS::memset (&clippingArea, 0, sizeof (struct Common_UI_Rectangle));
 #endif // ACE_WIN32 || ACE_WIN64
   }
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  struct tagRECT      clippingArea;
-  HMONITOR            handle;
-  std::string         id;
-  std::string         key;
+  struct tagRECT             clippingArea;
+  HMONITOR                   handle;
+  std::string                id;
+  std::string                key;
 #else
-  Common_UI_Rectangle clippingArea;
+  struct Common_UI_Rectangle clippingArea;
 #endif // ACE_WIN32 || ACE_WIN64
-  std::string         description;
-  std::string         device;
-  bool                primary;
+  std::string                description;
+  std::string                device;
+  bool                       primary;
 };
 typedef std::list<struct Common_UI_DisplayDevice> Common_UI_DisplayDevices_t;
 typedef Common_UI_DisplayDevices_t::iterator Common_UI_DisplayDevicesIterator_t;
@@ -208,8 +208,8 @@ struct Common_UI_DisplayMode
    , resolution ()
   {}
 
-  uint8_t                bitsperpixel;
-  uint8_t                frequency;
+  ACE_UINT8              bitsperpixel;
+  ACE_UINT8              frequency;
   bool                   fullscreen;
   Common_UI_Resolution_t resolution;
 };

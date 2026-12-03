@@ -1059,7 +1059,7 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
   // sanity check(s)
   unsigned int major_i = 0, minor_i = 0, micro_i = 0;
   enum Common_OperatingSystemDistributionType linux_distribution_e =
-      Common_Tools::getDistribution (major_i, minor_i, micro_i);
+    Common_Tools::getDistribution (major_i, minor_i, micro_i);
   ACE_UNUSED_ARG (major_i); ACE_UNUSED_ARG (minor_i); ACE_UNUSED_ARG (micro_i);
   if (unlikely (linux_distribution_e == COMMON_OPERATINGSYSTEM_DISTRIBUTION_INVALID))
   {
@@ -1095,8 +1095,8 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
   command_line_string = ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_LOCATE);
   command_line_string += ACE_TEXT_ALWAYS_CHAR (" -b '");
   command_line_string +=
-      ACE_TEXT_ALWAYS_CHAR (ACE::basename (ACE_TEXT (executableName_in.c_str ()),
-                                           ACE_DIRECTORY_SEPARATOR_CHAR));
+    ACE_TEXT_ALWAYS_CHAR (ACE::basename (ACE_TEXT (executableName_in.c_str ()),
+                                         ACE_DIRECTORY_SEPARATOR_CHAR));
   command_line_string += ACE_TEXT_ALWAYS_CHAR ("' -e | ");
   command_line_string += ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_XARGS);
   command_line_string += ACE_TEXT_ALWAYS_CHAR (" -ri ");
@@ -1117,13 +1117,13 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
 
   std::istringstream converter;
   converter.str (command_output_string);
-  char buffer_a [BUFSIZ];
+  char buffer_a[BUFSIZ];
   std::vector<std::string> results_a;
   do
   {
-    converter.getline (buffer_a, sizeof (char[BUFSIZ]));
     if (converter.eof ())
       break; // done
+    converter.getline (buffer_a, sizeof (char[BUFSIZ]));
     results_a.push_back (buffer_a);
     // ACE_DEBUG ((LM_DEBUG,
     //             ACE_TEXT ("found executable (was: \"%s\"): \"%s\"\n"),

@@ -534,13 +534,13 @@ Common_Process_Tools::kill (pid_t processId_in)
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 #else
-uint64_t
+ACE_UINT64
 Common_Process_Tools::getStartTime ()
 {
   COMMON_TRACE (ACE_TEXT ("Common_Process_Tools::getStartTime"));
 
   // initialize return value(s)
-  uint64_t result = 0;
+  ACE_UINT64 result = 0;
 
   // sanity check(s)
 #if defined (ACE_LINUX)
@@ -622,7 +622,7 @@ Common_Process_Tools::getStartTime ()
       goto clean;
   } // end IF
 
-  result = ACE_OS::atoi (string_p);
+  result = static_cast<ACE_UINT64> (::atoll (string_p));
 
 clean:
   if (file_p)
@@ -636,7 +636,6 @@ clean:
 #else
   ACE_ASSERT (false);
   ACE_NOTSUP_RETURN (result);
-
   ACE_NOTREACHED (return result;)
 #endif // ACE_LINUX
 

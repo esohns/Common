@@ -832,7 +832,10 @@ bool Common_Image_Tools::load (const std::string& path_in,
   cb_data_s.formats.push_back (AV_PIX_FMT_RGB24);
   int size_i = -1;
 
-  if (!Common_File_Tools::load (path_in, packet_s.data, file_size_i, 0))
+  if (!Common_File_Tools::load (path_in,
+                                packet_s.data,
+                                file_size_i,
+                                0))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_File_Tools::load(\"%s\"), aborting\n"),
@@ -898,7 +901,9 @@ bool Common_Image_Tools::load (const std::string& path_in,
        //  hw_device_ctx
        //  hwaccel_flags
 
-  result_2 = avcodec_open2 (codec_context_p, codec_p, NULL);
+  result_2 = avcodec_open2 (codec_context_p,
+                            codec_p,
+                            NULL);
   if (unlikely (result_2 < 0))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -909,7 +914,8 @@ bool Common_Image_Tools::load (const std::string& path_in,
     goto error;
   } // end IF
 
-  result_2 = avcodec_send_packet (codec_context_p, &packet_s);
+  result_2 = avcodec_send_packet (codec_context_p,
+                                  &packet_s);
   if (unlikely (result_2))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -921,7 +927,8 @@ bool Common_Image_Tools::load (const std::string& path_in,
   } // end IF
   delete[] packet_s.data;
   packet_s.data = NULL;
-  result_2 = avcodec_receive_frame (codec_context_p, frame_p);
+  result_2 = avcodec_receive_frame (codec_context_p,
+                                    frame_p);
   if (unlikely (result_2))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -948,6 +955,7 @@ bool Common_Image_Tools::load (const std::string& path_in,
   size_i = av_image_get_buffer_size (format_out,
                                      frame_p->width, frame_p->height,
                                      1); // *TODO*: linesize alignment
+  ACE_ASSERT (size_i > 0);
   ACE_NEW_NORETURN (buffers_out[0],
                     uint8_t[size_i]);
   if (unlikely (!buffers_out[0]))
@@ -958,7 +966,7 @@ bool Common_Image_Tools::load (const std::string& path_in,
     goto error;
   } // end IF
   ACE_OS::memcpy (buffers_out[0], frame_p->data[0], size_i);
-  if (format_out == AV_PIX_FMT_PAL8)
+  if (unlikely (format_out == AV_PIX_FMT_PAL8))
   { ACE_ASSERT (frame_p->data[1]);
     ACE_NEW_NORETURN (buffers_out[1],
                       uint8_t[256 * 4]);
@@ -966,7 +974,7 @@ bool Common_Image_Tools::load (const std::string& path_in,
     {
       ACE_DEBUG ((LM_CRITICAL,
                   ACE_TEXT ("failed to allocate memory (was: %d byte(s)): \"%m\", aborting\n"),
-                  size_i * 4));
+                  256 * 4));
       goto error;
     } // end IF
     ACE_OS::memcpy (buffers_out[1], frame_p->data[1], 256 * 4);
