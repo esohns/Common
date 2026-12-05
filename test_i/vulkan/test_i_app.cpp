@@ -2060,7 +2060,8 @@ HelloTriangleApplication::createCommandBuffers ()
 }
 
 void
-HelloTriangleApplication::recordCommandBuffer (VkCommandBuffer commandBuffer, uint32_t imageIndex)
+HelloTriangleApplication::recordCommandBuffer (VkCommandBuffer commandBuffer,
+                                               uint32_t imageIndex)
 {
   VkCommandBufferBeginInfo beginInfo {};
   beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -2084,7 +2085,7 @@ HelloTriangleApplication::recordCommandBuffer (VkCommandBuffer commandBuffer, ui
   VkRenderPassBeginInfo renderPassInfo {};
   renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
   renderPassInfo.renderPass = renderPass_;
-  renderPassInfo.framebuffer = swapChainFramebuffers_[currentFrame_];
+  renderPassInfo.framebuffer = swapChainFramebuffers_[imageIndex];
   renderPassInfo.renderArea.offset = {0, 0};
   renderPassInfo.renderArea.extent = swapChainExtent_;
   renderPassInfo.clearValueCount = static_cast<uint32_t> (clearValues.size ());
@@ -2162,7 +2163,6 @@ void
 HelloTriangleApplication::createSyncObjects ()
 {
   imageAvailableSemaphores_.resize (TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT);
-  renderFinishedSemaphores_.resize (TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT);
   inFlightFences_.resize (TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT);
 
   VkSemaphoreCreateInfo semaphoreInfo {};
@@ -2187,20 +2187,8 @@ HelloTriangleApplication::createSyncObjects ()
       return;
     } // end IF
   } // end FOR
-  for (int i = 0; i < TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT; i++)
-  {
-    result = vkCreateSemaphore (device_,
-                                &semaphoreInfo,
-                                NULL,
-                                &renderFinishedSemaphores_[i]);
-    if (result != VK_SUCCESS)
-    {
-      ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("failed to create semaphore: \"%s\", returning\n"),
-                  ACE_TEXT (string_VkResult (result))));
-      return;
-    } // end IF
-  } // end FOR
+  createRenderFinishedSemaphores ();
+
   for (int i = 0; i < TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT; i++)
   {
     result = vkCreateFence (device_,
@@ -2214,6 +2202,30 @@ HelloTriangleApplication::createSyncObjects ()
       return;
     } // end IF
   } // end FOR
+}
+
+void
+HelloTriangleApplication::createRenderFinishedSemaphores ()
+{
+  renderFinishedSemaphores_.resize (swapChainImages_.size ());
+
+  VkSemaphoreCreateInfo semaphoreInfo {};
+  semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
+  for (size_t i = 0; i < renderFinishedSemaphores_.size (); i++)
+  {
+    VkResult result = vkCreateSemaphore (device_,
+                                         &semaphoreInfo,
+                                         NULL,
+                                         &renderFinishedSemaphores_[i]);
+    if (result != VK_SUCCESS)
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to create semaphore: \"%s\", returning\n"),
+                  ACE_TEXT (string_VkResult (result))));
+      return;
+    }
+  }
 }
 
 void
@@ -2291,7 +2303,7 @@ HelloTriangleApplication::drawFrame ()
   submitInfo.pWaitDstStageMask = waitStages;
   submitInfo.commandBufferCount = 1;
   submitInfo.pCommandBuffers = &commandBuffers_[currentFrame_];
-  VkSemaphore signalSemaphores[] = { renderFinishedSemaphores_[currentFrame_] };
+  VkSemaphore signalSemaphores[] = { renderFinishedSemaphores_[imageIndex] };
   submitInfo.signalSemaphoreCount = 1;
   submitInfo.pSignalSemaphores = signalSemaphores;
 
@@ -2377,9 +2389,14 @@ HelloTriangleApplication::recreateSwapChain ()
 
   vkDeviceWaitIdle (device_);
 
+  for (VkSemaphore semaphore : renderFinishedSemaphores_)
+    vkDestroySemaphore (device_, semaphore, NULL);
+  renderFinishedSemaphores_.clear ();
+
   cleanupSwapChain ();
 
   createSwapChain ();
+  createRenderFinishedSemaphores ();
   createImageViews ();
   createDepthResources ();
   createFramebuffers ();
@@ -2388,9 +2405,10 @@ HelloTriangleApplication::recreateSwapChain ()
 void
 HelloTriangleApplication::cleanup (bool enableValidationLayers_in)
 {
+  for (VkSemaphore semaphore : renderFinishedSemaphores_)
+    vkDestroySemaphore (device_, semaphore, NULL);
   for (int i = 0; i < TEST_I_VULKAN_MAX_FRAMES_IN_FLIGHT; i++)
   {
-    vkDestroySemaphore (device_, renderFinishedSemaphores_[i], NULL);
     vkDestroySemaphore (device_, imageAvailableSemaphores_[i], NULL);
     vkDestroyFence (device_, inFlightFences_[i], NULL);
   } // end FOR

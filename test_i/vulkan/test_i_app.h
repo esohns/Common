@@ -218,6 +218,7 @@ class HelloTriangleApplication
   void createCommandBuffers ();
   void recordCommandBuffer (VkCommandBuffer, uint32_t);
   void createSyncObjects ();
+  void createRenderFinishedSemaphores ();
 
   void updateUniformBuffer (uint32_t);
   void drawFrame ();
