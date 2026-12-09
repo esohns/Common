@@ -42,8 +42,10 @@ jobs:
   continue-on-error: true
 
   steps:
-#   - name: Get latest Cmake and Ninja
-#     uses: lukka/get-cmake@latest
+   - name: Get latest Cmake and Ninja
+     uses: lukka/get-cmake@latest
+     with:
+      cmakeVersion: '3.31.6'
 
    - name: Checkout
      uses: actions/checkout@v4
