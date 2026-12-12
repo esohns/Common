@@ -83,6 +83,31 @@ struct hash<struct Vertex>
 
 /////////////////////////////////////////
 
+void
+common_glfw_framebuffer_resize_cb (GLFWwindow* window,
+                                   int width,
+                                   int height)
+{ ACE_ASSERT (window);
+  HelloTriangleApplication* app =
+    reinterpret_cast<HelloTriangleApplication*> (glfwGetWindowUserPointer (window));
+  ACE_ASSERT (app);
+
+  app->framebufferResized_ = true;
+}
+
+void
+common_glfw_key_cb (GLFWwindow* window,
+                    int key,
+                    int scancode,
+                    int action,
+                    int mods)
+{
+  if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+    glfwSetWindowShouldClose (window, GL_TRUE);
+}
+
+/////////////////////////////////////////
+
 const std::vector<const char*> validation_layers_a = {
   ACE_TEXT_ALWAYS_CHAR ("VK_LAYER_KHRONOS_validation")
 };
@@ -124,10 +149,11 @@ struct UniformBufferObject
 
 /////////////////////////////////////////
 
-VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback (VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-                                              VkDebugUtilsMessageTypeFlagsEXT messageType,
-                                              const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-                                              void* pUserData)
+VKAPI_ATTR VkBool32 VKAPI_CALL
+common_vulkan_debug_cb (VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+                        VkDebugUtilsMessageTypeFlagsEXT messageType,
+                        const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+                        void* pUserData)
 { ACE_ASSERT (pCallbackData && pCallbackData->pMessage);
 
   std::cerr << ACE_TEXT_ALWAYS_CHAR ("validation layer: ") << pCallbackData->pMessage << std::endl;
@@ -186,17 +212,6 @@ HelloTriangleApplication::HelloTriangleApplication ()
   // glfwWindowHint (GLFW_RESIZABLE, GLFW_FALSE);
 }
 
-static void framebufferResizeCallback (GLFWwindow* window,
-                                       int width,
-                                       int height)
-{
-  HelloTriangleApplication* app =
-    reinterpret_cast<HelloTriangleApplication*> (glfwGetWindowUserPointer (window));
-  ACE_ASSERT (app);
-
-  app->framebufferResized_ = true;
-}
-
 void
 HelloTriangleApplication::initWindow ()
 { ACE_ASSERT (!window_);
@@ -205,9 +220,17 @@ HelloTriangleApplication::initWindow ()
                               ACE_TEXT_ALWAYS_CHAR ("Vulkan window"),
                               NULL, NULL);
   ACE_ASSERT (window_);
-
   glfwSetWindowUserPointer (window_, this);
-  glfwSetFramebufferSizeCallback (window_, framebufferResizeCallback);
+
+  glfwSetFramebufferSizeCallback (window_,
+                                  common_glfw_framebuffer_resize_cb);
+}
+
+void
+HelloTriangleApplication::initKeyboard ()
+{ ACE_ASSERT (window_);
+  glfwSetKeyCallback (window_,
+                      common_glfw_key_cb);
 }
 
 bool
@@ -334,7 +357,8 @@ HelloTriangleApplication::populateDebugMessengerCreateInfo (VkDebugUtilsMessenge
   createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT    |
                            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
                            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-  createInfo.pfnUserCallback = debugCallback;
+  createInfo.pfnUserCallback = common_vulkan_debug_cb;
+  createInfo.pUserData = NULL; // Optional
 }
 
 void
@@ -345,8 +369,6 @@ HelloTriangleApplication::setupDebugMessenger (bool enableValidationLayers_in)
 
   VkDebugUtilsMessengerCreateInfoEXT createInfo {};
   populateDebugMessengerCreateInfo (createInfo);
-  createInfo.pUserData = NULL; // Optional
-
   VkResult result = CreateDebugUtilsMessengerEXT (instance_,
                                                   &createInfo,
                                                   NULL,
@@ -358,7 +380,9 @@ HelloTriangleApplication::setupDebugMessenger (bool enableValidationLayers_in)
 }
 
 void
-HelloTriangleApplication::initVulkan (bool enableValidationLayers_in)
+HelloTriangleApplication::initVulkan (bool enableValidationLayers_in,
+                                      const std::string& textureFilePath_in,
+                                      const std::string& modelFilePath_in)
 {
   //uint32_t extensionCount = 0;
   //vkEnumerateInstanceExtensionProperties (NULL, &extensionCount, NULL);
@@ -379,10 +403,10 @@ HelloTriangleApplication::initVulkan (bool enableValidationLayers_in)
   createCommandPool ();
   createDepthResources ();
   createFramebuffers ();
-  createTextureImage ();
+  createTextureImage (textureFilePath_in);
   createTextureImageView ();
   createTextureSampler ();
-  loadModel ();
+  loadModel (modelFilePath_in);
   createVertexBuffer ();
   createIndexBuffer ();
   createUniformBuffers ();
@@ -1237,20 +1261,12 @@ HelloTriangleApplication::createImage (uint32_t width,
 }
 
 void
-HelloTriangleApplication::createTextureImage ()
+HelloTriangleApplication::createTextureImage (const std::string& textureFilePath_in)
 {
   int texWidth, texHeight, texChannels;
-  std::string path_string =
-    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
-                                                      false);
-  std::string texture_file_path = path_string;
-  texture_file_path += ACE_DIRECTORY_SEPARATOR_STR_A;
-  //texture_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_TEXTURE_FILENAME);
-  texture_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
   uint8_t* pixels = NULL;
 #if defined (STB_IMAGE_SUPPORT)
-  pixels = stbi_load (texture_file_path.c_str (),
+  pixels = stbi_load (textureFilePath_in.c_str (),
                       &texWidth, &texHeight, &texChannels,
                       STBI_rgb_alpha);
 #endif // STB_IMAGE_SUPPORT
@@ -1258,7 +1274,7 @@ HelloTriangleApplication::createTextureImage ()
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to stbi_load(): \"%s\", returning\n"),
-                ACE_TEXT (texture_file_path.c_str ())));
+                ACE_TEXT (textureFilePath_in.c_str ())));
     return;
   } // end IF
   VkDeviceSize imageSize = texWidth * texHeight * 4;
@@ -1673,33 +1689,27 @@ HelloTriangleApplication::createDepthResources ()
 }
 
 void
-HelloTriangleApplication::loadModel ()
+HelloTriangleApplication::loadModel (const std::string& modelFilePath_in)
 {
 #if defined (TINY_OBJ_LOADER_SUPPORT)
   tinyobj::attrib_t attrib;
   std::vector<tinyobj::shape_t> shapes;
   std::vector<tinyobj::material_t> materials;
 #endif // TINY_OBJ_LOADER_SUPPORT
-  std::string warn, err;
-  std::string path_string =
-    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
-                                                      false);
-  std::string obj_file_path = path_string;
-  obj_file_path += ACE_DIRECTORY_SEPARATOR_STR_A;
-  obj_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_FILENAME);
 
   bool result = false;
+  std::string warn, err;
+
 #if defined (TINY_OBJ_LOADER_SUPPORT)
   result = tinyobj::LoadObj (&attrib, &shapes, &materials,
                              &warn, &err,
-                             obj_file_path.c_str ());
+                             modelFilePath_in.c_str ());
 #endif // TINY_OBJ_LOADER_SUPPORT
   if (!result)
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to tinyobj::LoadObj(\"%s\"): \"%s\", returning\n"),
-                ACE_TEXT (obj_file_path.c_str ()),
+                ACE_TEXT (modelFilePath_in.c_str ()),
                 ACE_TEXT (err.c_str ())));
     return;
   } // end IF
@@ -2266,13 +2276,14 @@ HelloTriangleApplication::drawFrame ()
 {
   vkWaitForFences (device_, 1, &inFlightFences_[currentFrame_], VK_TRUE, UINT64_MAX);
 
-  uint32_t imageIndex;
-  VkResult result = vkAcquireNextImageKHR (device_,
-                                           swapChain_,
-                                           UINT64_MAX,
-                                           imageAvailableSemaphores_[currentFrame_],
-                                           VK_NULL_HANDLE,
-                                           &imageIndex);
+  uint32_t image_index_i = 0;
+  VkResult result =
+    vkAcquireNextImageKHR (device_,
+                           swapChain_,
+                           UINT64_MAX,
+                           imageAvailableSemaphores_[currentFrame_],
+                           VK_NULL_HANDLE,
+                           &image_index_i);
   if (result == VK_ERROR_OUT_OF_DATE_KHR)
   {
     recreateSwapChain ();
@@ -2292,7 +2303,7 @@ HelloTriangleApplication::drawFrame ()
   updateUniformBuffer (currentFrame_);
 
   vkResetCommandBuffer (commandBuffers_[currentFrame_], 0);
-  recordCommandBuffer (commandBuffers_[currentFrame_], imageIndex);
+  recordCommandBuffer (commandBuffers_[currentFrame_], image_index_i);
 
   VkSubmitInfo submitInfo {};
   submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -2303,7 +2314,7 @@ HelloTriangleApplication::drawFrame ()
   submitInfo.pWaitDstStageMask = waitStages;
   submitInfo.commandBufferCount = 1;
   submitInfo.pCommandBuffers = &commandBuffers_[currentFrame_];
-  VkSemaphore signalSemaphores[] = { renderFinishedSemaphores_[imageIndex] };
+  VkSemaphore signalSemaphores[] = { renderFinishedSemaphores_[image_index_i] };
   submitInfo.signalSemaphoreCount = 1;
   submitInfo.pSignalSemaphores = signalSemaphores;
 
@@ -2326,7 +2337,7 @@ HelloTriangleApplication::drawFrame ()
   VkSwapchainKHR swapChains[] = { swapChain_ };
   presentInfo.swapchainCount = 1;
   presentInfo.pSwapchains = swapChains;
-  presentInfo.pImageIndices = &imageIndex;
+  presentInfo.pImageIndices = &image_index_i;
   presentInfo.pResults = NULL; // Optional
 
   result = vkQueuePresentKHR (presentQueue_, &presentInfo);
@@ -2351,7 +2362,8 @@ HelloTriangleApplication::mainLoop ()
 {
   while (!glfwWindowShouldClose (window_))
   {
-    glfwPollEvents();
+    glfwPollEvents ();
+
     drawFrame ();
   } // end WHILE
 
@@ -2378,7 +2390,7 @@ HelloTriangleApplication::cleanupSwapChain ()
 
 void 
 HelloTriangleApplication::recreateSwapChain ()
-{
+{ ACE_ASSERT (window_);
   int width = 0, height = 0;
   glfwGetFramebufferSize (window_, &width, &height);
   while (width == 0 || height == 0)

@@ -49,6 +49,20 @@
 #define GLFW_INCLUDE_VULKAN
 #include "GLFW/glfw3.h"
 
+void
+common_glfw_framebuffer_resize_cb (GLFWwindow*,
+                                   int,
+                                   int);
+
+void
+common_glfw_key_cb (GLFWwindow*,
+                    int,
+                    int,
+                    int,
+                    int);
+
+///////////////////////////////////////////
+
 struct Vertex
 {
 #if defined (GLM_SUPPORT)
@@ -109,7 +123,7 @@ struct Vertex
     return attributeDescriptions;
   }
 
-  bool operator== (const Vertex& other) const
+  bool operator== (const struct Vertex& other) const
   {
     return pos == other.pos && color == other.color && texCoord == other.texCoord;
   }
@@ -117,10 +131,11 @@ struct Vertex
 
 ///////////////////////////////////////////
 
-VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback (VkDebugUtilsMessageSeverityFlagBitsEXT,
-                                              VkDebugUtilsMessageTypeFlagsEXT,
-                                              const VkDebugUtilsMessengerCallbackDataEXT*,
-                                              void*);
+VKAPI_ATTR VkBool32 VKAPI_CALL
+common_vulkan_debug_cb (VkDebugUtilsMessageSeverityFlagBitsEXT,
+                        VkDebugUtilsMessageTypeFlagsEXT,
+                        const VkDebugUtilsMessengerCallbackDataEXT*,
+                        void*);
 
 ///////////////////////////////////////////
 
@@ -129,7 +144,9 @@ class HelloTriangleApplication
  public:
   HelloTriangleApplication ();
 
-  void run ()
+  void
+  run (const std::string& textureFilePath_in,
+       const std::string& modelFilePath_in)
   {
     bool enable_validation_layers_b =
 #if defined (_DEBUG)
@@ -140,7 +157,10 @@ class HelloTriangleApplication
       ;
 
     initWindow ();
-    initVulkan (enable_validation_layers_b);
+    initKeyboard ();
+    initVulkan (enable_validation_layers_b,
+                textureFilePath_in,
+                modelFilePath_in);
     mainLoop ();
     cleanup (enable_validation_layers_b);
   }
@@ -149,11 +169,14 @@ class HelloTriangleApplication
 
  private:
   void initWindow ();
+  void initKeyboard ();
 
   bool checkValidationLayerSupport (const std::vector<const char*>&);
   std::vector<const char*> getRequiredExtensions (bool); // enable validation layers ?
   void createInstance (bool); // enable validation layers ?
-  void initVulkan (bool); // enable validation layers ?
+  void initVulkan (bool,                // enable validation layers ?
+                   const std::string&,  // texture file path
+                   const std::string&); // model file path
   void populateDebugMessengerCreateInfo (VkDebugUtilsMessengerCreateInfoEXT&);
   void setupDebugMessenger (bool); // enable validation layers ?
   bool checkDeviceExtensionSupport (VkPhysicalDevice);
@@ -192,7 +215,7 @@ class HelloTriangleApplication
   void createImage (uint32_t, uint32_t, VkFormat, VkImageTiling,
                     VkImageUsageFlags, VkMemoryPropertyFlags,
                     VkImage&, VkDeviceMemory&);
-  void createTextureImage ();
+  void createTextureImage (const std::string&); // texture file path
   VkImageView createImageView (VkImage, VkFormat, VkImageAspectFlags);
   void createTextureImageView ();
   void createTextureSampler ();
@@ -205,7 +228,7 @@ class HelloTriangleApplication
   VkFormat findDepthFormat ();
   bool hasStencilComponent (VkFormat);
   void createDepthResources ();
-  void loadModel ();
+  void loadModel (const std::string&); // model file path
   uint32_t findMemoryType (uint32_t, VkMemoryPropertyFlags);
   void createBuffer (VkDeviceSize, VkBufferUsageFlags, VkMemoryPropertyFlags,
                      VkBuffer&, VkDeviceMemory&);

@@ -33,7 +33,6 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/gl)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/image)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
-#include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/timer)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 

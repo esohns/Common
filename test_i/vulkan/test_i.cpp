@@ -23,6 +23,7 @@
 #endif // HAVE_CONFIG_H
 
 #include "common_file_tools.h"
+#include "common_macros.h"
 #include "common_tools.h"
 
 #include "common_log_tools.h"
@@ -56,9 +57,17 @@ do_print_usage (const std::string& programName_in)
   std::string texture_file_path = path_root;
   texture_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   texture_file_path +=
-    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_TEXTURE_FILENAME);
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [FILEPATH]: texture file [")
             << texture_file_path
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::string model_file_path = path_root;
+  model_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  model_file_path +=
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_FILENAME);
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-m [FILEPATH]: model file [")
+            << model_file_path
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-t           : trace information [")
@@ -71,7 +80,9 @@ bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
                       std::string& textureFilePath_out,
-                      bool& traceInformation_out)
+                      std::string& modelFilePath_out,
+                      bool& traceInformation_out,
+                      bool& printVersionAndExit_out)
 {
   std::string path_root =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
@@ -81,13 +92,18 @@ do_process_arguments (int argc_in,
   // initialize results
   textureFilePath_out = path_root;
   textureFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  textureFilePath_out += ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_TEXTURE_FILENAME);
-
+  textureFilePath_out +=
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
+  modelFilePath_out = path_root;
+  modelFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  modelFilePath_out +=
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_FILENAME);
   traceInformation_out = false;
+  printVersionAndExit_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("f:t"),
+                               ACE_TEXT ("f:m:tv"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -99,15 +115,25 @@ do_process_arguments (int argc_in,
   {
     switch (option)
     {
-      case 'g':
+      case 'f':
       {
         textureFilePath_out =
           ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
         break;
       }
+      case 'm':
+      {
+        modelFilePath_out = ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
       case 't':
       {
         traceInformation_out = true;
+        break;
+      }
+      case 'v':
+      {
+        printVersionAndExit_out = true;
         break;
       }
       // error handling
@@ -147,7 +173,8 @@ do_process_arguments (int argc_in,
 void
 do_work (int argc_in,
          ACE_TCHAR* argv_in[],
-         const std::string& textureFilePath_in)
+         const std::string& textureFilePath_in,
+         const std::string& modelFilePath_in)
 {
   //struct Common_Vulkan_CBData cb_data_s;
   //cb_data_s.tp1 = std::chrono::high_resolution_clock::now ();
@@ -156,13 +183,18 @@ do_work (int argc_in,
   // initialize GLFW
   int result = glfwInit ();
   ACE_ASSERT (result == GLFW_TRUE);
+#endif // GLFW_SUPPORT
 
   HelloTriangleApplication application;
-  application.run ();
+  application.run (textureFilePath_in,
+                   modelFilePath_in);
 
+#if defined (GLFW_SUPPORT)
   glfwTerminate ();
 #endif // GLFW_SUPPORT
 }
+
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
 
 int
 ACE_TMAIN (int argc_in,
@@ -199,29 +231,41 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value user_time, system_time;
 
   // step1a set defaults
-  std::string path_root = Common_File_Tools::getWorkingDirectory ();
+  std::string path_root =
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+                                                      false);
   std::string texture_file_path = path_root;
   texture_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  texture_file_path += COMMON_LOCATION_DATA_SUBDIRECTORY;
-  texture_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  texture_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_TEXTURE_FILENAME);
+  texture_file_path +=
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
+  std::string model_file_path = path_root;
+  model_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  model_file_path +=
+    ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_FILENAME);
   bool trace_information = false;
+  bool print_version_and_exit_b = false;
 
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
                              texture_file_path,
-                             trace_information))
+                             model_file_path,
+                             trace_information,
+                             print_version_and_exit_b))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
-  if (!Common_File_Tools::isReadable (texture_file_path))
+  if (!Common_File_Tools::isReadable (texture_file_path) ||
+      !Common_File_Tools::isReadable (model_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
+
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -239,11 +283,21 @@ ACE_TMAIN (int argc_in,
     goto clean;
   } // end IF
 
+  if (print_version_and_exit_b)
+  {
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    result = EXIT_SUCCESS;
+
+    goto clean;
+  } // end IF
+
   timer.start ();
   // step2: do actual work
   do_work (argc_in,
            argv_in,
-           texture_file_path);
+           texture_file_path,
+           model_file_path);
   timer.stop ();
 
   // debug info
@@ -263,6 +317,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
+
     goto clean;
   } // end IF
   ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));
@@ -307,8 +362,8 @@ clean:
   Common_Log_Tools::finalize ();
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

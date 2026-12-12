@@ -228,6 +228,8 @@ do_work (const std::string& sourceFilePath_in)
 #endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
 }
 
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
+
 int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
