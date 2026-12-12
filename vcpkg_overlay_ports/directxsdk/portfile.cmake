@@ -21,8 +21,8 @@ vcpkg_execute_required_process(
 )
 
 # See https://walbourn.github.io/the-zombie-directx-sdk/
-set(INC_DIR "${SOURCE_PATH}/Include")
-set(LIB_DIR "${SOURCE_PATH}/Lib/${VCPKG_TARGET_ARCHITECTURE}")
+set(INC_DIR "${SOURCE_PATH}/DXSDK/Include")
+set(LIB_DIR "${SOURCE_PATH}/DXSDK/Lib/${VCPKG_TARGET_ARCHITECTURE}")
 
 set(HEADERS
     ${INC_DIR}/audiodefs.h
@@ -155,4 +155,5 @@ if("xp" IN_LIST FEATURES)
 endif()
 
 # # Handle copyright
-file(INSTALL "${SOURCE_PATH}/Documentation/License Agreements/DirectX SDK EULA.txt" DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT} RENAME copyright)
+set(DOC_DIR "${SOURCE_PATH}/DXSDK/Documentation")
+file(INSTALL "${DOC_DIR}/License Agreements/DirectX SDK EULA.txt" DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT} RENAME copyright)
