@@ -80,7 +80,8 @@ jobs:
      uses: lukka/run-vcpkg@v11
      with:
       vcpkgGitCommitId: '504152f3f2a9fc3290c4214d05ff641be2c9b4c1'
-      vcpkgJsonGlob: '${{ github.workspace }}/vcpkg.json'
+#      vcpkgJsonGlob: '**/vcpkg.json'
+      vcpkgJsonIgnores: ['**/vcpkg/**', '**/vcpkg_overlay_ports/**']
 
    - name: Add NuGet sources [Win32]
      if: ${{ matrix.os=='windows-latest' }}
