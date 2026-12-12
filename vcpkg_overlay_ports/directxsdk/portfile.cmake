@@ -11,9 +11,11 @@ vcpkg_download_distfile(ARCHIVE
 )
 
 set(SOURCE_PATH "${CURRENT_BUILDTREES_DIR}/src/${PORT}")
+file(REMOVE_RECURSE "${SOURCE_PATH}")
 file(MAKE_DIRECTORY "${SOURCE_PATH}")
+vcpkg_find_acquire_program(7Z)
 vcpkg_execute_required_process(
-    COMMAND expand.exe "${ARCHIVE}" -F:* "${SOURCE_PATH}"
+    COMMAND "${7Z}" x "${ARCHIVE}" "-o${SOURCE_PATH}" -y
     WORKING_DIRECTORY "${CURRENT_BUILDTREES_DIR}"
     LOGNAME extract
 )
