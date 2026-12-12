@@ -10,19 +10,20 @@ vcpkg_download_distfile(ARCHIVE
     SHA512 24e1e9bda319b780124b865f4640822cfc44e4d18fbdcc8456d48fe54081652ce4ddb63d3bd8596351057cbae50fc824b8297e99f0f7c97547153162562ba73f
 )
 
-set(SOURCE_PATH "${CURRENT_BUILDTREES_DIR}/src/${PORT}")
-file(REMOVE_RECURSE "${SOURCE_PATH}")
-file(MAKE_DIRECTORY "${SOURCE_PATH}")
+set(EXTRACT_PATH "${CURRENT_BUILDTREES_DIR}/src/${PORT}")
+file(REMOVE_RECURSE "${EXTRACT_PATH}")
+file(MAKE_DIRECTORY "${EXTRACT_PATH}")
 vcpkg_find_acquire_program(7Z)
 vcpkg_execute_required_process(
-    COMMAND "${7Z}" x "${ARCHIVE}" "-o${SOURCE_PATH}" -y
+    COMMAND "${7Z}" x "${ARCHIVE}" "-o${EXTRACT_PATH}" -y
     WORKING_DIRECTORY "${CURRENT_BUILDTREES_DIR}"
     LOGNAME extract
 )
+set(SOURCE_PATH "${EXTRACT_PATH}/DXSDK")
 
 # See https://walbourn.github.io/the-zombie-directx-sdk/
-set(INC_DIR "${SOURCE_PATH}/DXSDK/Include")
-set(LIB_DIR "${SOURCE_PATH}/DXSDK/Lib/${VCPKG_TARGET_ARCHITECTURE}")
+set(INC_DIR "${SOURCE_PATH}/Include")
+set(LIB_DIR "${SOURCE_PATH}/Lib/${VCPKG_TARGET_ARCHITECTURE}")
 
 set(HEADERS
     ${INC_DIR}/audiodefs.h
@@ -155,5 +156,4 @@ if("xp" IN_LIST FEATURES)
 endif()
 
 # # Handle copyright
-set(DOC_DIR "${SOURCE_PATH}/DXSDK/Documentation")
-file(INSTALL "${DOC_DIR}/License Agreements/DirectX SDK EULA.txt" DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT} RENAME copyright)
+file(INSTALL "${SOURCE_PATH}/Documentation/License Agreements/DirectX SDK EULA.txt" DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT} RENAME copyright)

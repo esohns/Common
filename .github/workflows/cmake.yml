@@ -18,10 +18,9 @@ env:
  VCPKG_EXE: ${{ github.workspace }}/vcpkg/vcpkg.exe
  FEED_URL: https://nuget.pkg.github.com/esohns/index.json
  VCPKG_BINARY_SOURCES: "clear;nuget,https://nuget.pkg.github.com/esohns/index.json,readwrite"
- #VCPKG_FORCE_SYSTEM_BINARIES: 1
- # WINDOWS_SDK: 22621
  VCPKG_OVERLAY_PORTS: ${{ github.workspace }}/vcpkg_overlay_ports
-
+ # WINDOWS_SDK: 22621
+ 
 jobs:
 
  build:
