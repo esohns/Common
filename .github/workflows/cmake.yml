@@ -12,15 +12,13 @@ env:
  # set vcpkg root/installed directories
  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
  VCPKG_INSTALLED_DIR: ${{ github.workspace }}/vcpkg/installed
- #VCPKG_TOOLCHAIN_FILE: ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
  # vcpkg binary cache
  USERNAME: esohns
  VCPKG_EXE: ${{ github.workspace }}/vcpkg/vcpkg.exe
  FEED_URL: https://nuget.pkg.github.com/esohns/index.json
  VCPKG_BINARY_SOURCES: "clear;nuget,https://nuget.pkg.github.com/esohns/index.json,readwrite"
  VCPKG_OVERLAY_PORTS: ${{ github.workspace }}/vcpkg_overlay_ports
- # WINDOWS_SDK: 22621
- 
+
 jobs:
 
  build:
@@ -51,19 +49,6 @@ jobs:
 
    - name: Checkout
      uses: actions/checkout@v4
-
-#   - name: Install Windows SDK [Win32]
-#     if: ${{ matrix.os=='windows-latest' }}
-#     uses: GuillaumeFalourd/setup-windows10-sdk-action@v2
-#     with:
-#      sdk-version: ${{env.WINDOWS_SDK}}
-
-#   - name: Windows SDK install
-#     if: ${{ matrix.os=='windows-latest' }}
-#     uses: ChristopheLav/windows-sdk-install@v1.0.3
-#     with:
-#      version-sdk: 26100
-#      features: 'OptionId.UWPCPP,OptionId.DesktopCPPx64'
 
    - name: Checkout submodules
      run: git submodule update --init --recursive
