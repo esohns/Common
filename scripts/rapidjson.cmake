@@ -7,7 +7,7 @@ if (UNIX)
   set (RAPIDJSON_INCLUDE_DIRS "${RapidJSON_INCLUDE_DIRS}")
   set (RAPIDJSON_LIBRARIES "${RapidJSON_LIBRARIES}")
  endif (RapidJSON_FOUND)
-# pkg_check_modules (PKG_RAPIDJSON rapidjson)
+# pkg_check_modules (PKG_RAPIDJSON RapidJSON)
  if (NOT RAPIDJSON_FOUND)
   find_path (RAPIDJSON_INCLUDE_DIR NAMES rapidjson.h
              PATHS "$ENV{LIB_ROOT}/rapidjson/include"
