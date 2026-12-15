@@ -34,7 +34,7 @@ if (IMAGEMAGICK_SUPPORT)
  target_compile_options (${LIBRARY} PUBLIC
                          ${MAGICK_CXX_FLAGS})
  target_include_directories (${LIBRARY} PUBLIC
-                             ${ImageMagick_INCLUDE_DIRS})
+                             "$<BUILD_INTERFACE:${ImageMagick_INCLUDE_DIRS}>")
 endif (IMAGEMAGICK_SUPPORT)
 
 target_include_directories (${LIBRARY} PUBLIC
