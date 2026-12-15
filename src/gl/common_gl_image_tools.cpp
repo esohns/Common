@@ -368,8 +368,6 @@ Common_GL_Image_Tools::loadPNG (const std::string& path_in,
   unsigned char* blob_p = NULL;
   size_t file_size_i = 0;
 
-  //MagickWandGenesis ();
-
   context_p = NewMagickWand ();
   if (unlikely (!context_p))
   {
@@ -377,9 +375,6 @@ Common_GL_Image_Tools::loadPNG (const std::string& path_in,
                 ACE_TEXT ("failed to allocate memory, aborting\n")));
     goto error;
   } // end IF
-
-//  MagickSetImageType (context_p, TrueColorType);
-//  MagickSetImageColorspace (context_p, sRGBColorspace);
 
   result = MagickReadImage (context_p,
                             path_in.c_str ());
@@ -393,7 +388,8 @@ Common_GL_Image_Tools::loadPNG (const std::string& path_in,
   width_out = static_cast<unsigned int> (MagickGetImageWidth (context_p));
   height_out = static_cast<unsigned int> (MagickGetImageHeight (context_p));
 
-  result = MagickSetImageFormat (context_p, ACE_TEXT_ALWAYS_CHAR ("RGBA"));
+  result = MagickSetImageFormat (context_p,
+                                 ACE_TEXT_ALWAYS_CHAR ("RGBA"));
   if (unlikely (result != MagickTrue))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -404,14 +400,16 @@ Common_GL_Image_Tools::loadPNG (const std::string& path_in,
 
 #if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
   ACE_NEW_NORETURN (data_out,
-                    GLubyte[4 * MagickGetImageWidth (context_p) * MagickGetImageHeight (context_p)]);
-  result = MagickGetImagePixels (context_p,
-                                 0, 0,
-                                 MagickGetImageWidth (context_p), MagickGetImageHeight (context_p),
-                                 ACE_TEXT_ALWAYS_CHAR ("RGBA"),
-                                 StorageType::CharPixel,
-                                 data_out);
-  ACE_ASSERT (result == MagickFalse);
+                    GLubyte[4 * width_out * height_out]);
+  ACE_ASSERT (data_out);
+  result =
+    MagickGetImagePixels (context_p,
+                          0, 0,
+                          width_out, height_out,
+                          ACE_TEXT_ALWAYS_CHAR ("RGBA"),
+                          StorageType::CharPixel,
+                          data_out);
+  ACE_ASSERT (result == MagickTrue);
 #else
   blob_p = MagickGetImageBlob (context_p, // was: MagickWriteImageBlob
                                &file_size_i);
@@ -423,7 +421,7 @@ Common_GL_Image_Tools::loadPNG (const std::string& path_in,
     goto error;
   } // end IF
   ACE_ASSERT (file_size_i == (4 * width_out * height_out));
-  data_out = static_cast<GLubyte*> (malloc (file_size_i));
+  data_out = static_cast<GLubyte*> (ACE_OS::malloc (file_size_i));
   if (unlikely (!data_out))
   {
     ACE_DEBUG ((LM_CRITICAL,

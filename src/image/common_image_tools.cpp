@@ -1941,8 +1941,20 @@ Common_Image_Tools::convert (const Common_Image_Resolution_t& sourceResolution_i
   } // end IF
 
 #if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
-  buffer_out = MagickGetImageBlob (wand_p,
-                                   &bufferSize_out);
+  ACE_ASSERT (Common_Image_Tools::isIMFormatSizeEqualToNumberOfChannels (targetFormat_in));
+  bufferSize_out =
+    targetFormat_in.size () * MagickGetImageWidth (wand_p) * MagickGetImageHeight (wand_p);
+  ACE_NEW_NORETURN (buffer_out,
+                    uint8_t[bufferSize_out]);
+  ACE_ASSERT (buffer_out);
+  result =
+    MagickGetImagePixels (wand_p,
+                          0, 0,
+                          MagickGetImageWidth (wand_p), MagickGetImageHeight (wand_p),
+                          targetFormat_in.c_str (),
+                          CharPixel,
+                          buffer_out);
+  ACE_ASSERT (result == MagickTrue);
 #else
   buffer_out = MagickGetImageBlob (wand_p,
                                    &bufferSize_out);
@@ -2125,17 +2137,19 @@ Common_Image_Tools::scale (const Common_Image_Resolution_t& sourceResolution_in,
                     uint8_t[sourceFormat_in.size () * MagickGetImageWidth (wand_p) * MagickGetImageHeight (wand_p)]);
   ACE_ASSERT (buffer_out);
 #if defined (IMAGEMAGICK_IS_GRAPHICSMAGICK)
-  result = MagickGetImagePixels (wand_p,
-                                 0, 0, MagickGetImageWidth (wand_p), MagickGetImageHeight (wand_p),
-                                 sourceFormat_in.c_str (),
-                                 CharPixel,
-                                 buffer_out);
+  result =
+    MagickGetImagePixels (wand_p,
+                          0, 0, MagickGetImageWidth (wand_p), MagickGetImageHeight (wand_p),
+                          sourceFormat_in.c_str (),
+                          CharPixel,
+                          buffer_out);
 #else
-  result = MagickExportImagePixels (wand_p,
-                                    0, 0, MagickGetImageWidth (wand_p), MagickGetImageHeight (wand_p),
-                                    sourceFormat_in.c_str (),
-                                    StorageType::CharPixel,
-                                    buffer_out);
+  result =
+    MagickExportImagePixels (wand_p,
+                             0, 0, MagickGetImageWidth (wand_p), MagickGetImageHeight (wand_p),
+                             sourceFormat_in.c_str (),
+                             StorageType::CharPixel,
+                             buffer_out);
 #endif // IMAGEMAGICK_IS_GRAPHICSMAGICK
   if (result != MagickTrue)
   {
