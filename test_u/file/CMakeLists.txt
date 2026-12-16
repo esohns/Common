@@ -1,15 +1,14 @@
-
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 
-#include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/timer)
-#include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 ############## next target ################
-set (file_EXE_SRCS
+set (EXECUTABLE file)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
 #     ../test_u_common.h
@@ -17,9 +16,7 @@ set (file_EXE_SRCS
 #     targetver.h
      test_u.cpp)
 
-set (EXECUTABLE file)
 if (WIN32)
-# message (STATUS "MSVC_VERSION: ${MSVC_VERSION}")
  if (MSVC AND (NOT MSVC_VERSION LESS 1700))
   generate_product_version (VERSION_FILES
                             NAME ${EXECUTABLE}
@@ -38,30 +35,28 @@ if (WIN32)
                             ORIGINAL_FILENAME ""
                             INTERNAL_NAME ""
                             FILE_DESCRIPTION ${PACKAGE_DESCRIPTION})
- endif ()
+  set (${EXECUTABLE}_EXE_SRCS
+       ${${EXECUTABLE}_EXE_SRCS}
+       ${VERSION_FILES})
+ endif (MSVC AND (NOT MSVC_VERSION LESS 1700))
 endif (WIN32)
 
 #cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-if (UNIX)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${file_EXE_SRCS})
-elseif (WIN32)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${file_EXE_SRCS}
-                 ${VERSION_FILES})
-endif ()
-
+add_executable (${EXECUTABLE}
+                EXCLUDE_FROM_ALL
+                ${${EXECUTABLE}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_u")
 
-#add_dependencies (${ACESTREAM_TARGET_NAME} ACE)
-#add_dependencies (${PROJECT_NAME} Common)
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonTimer)
 
 target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE} PUBLIC CommonLog)
 target_link_libraries (${EXECUTABLE} PUBLIC Common)
+target_link_libraries (${EXECUTABLE} PUBLIC CommonLog)
 target_link_libraries (${EXECUTABLE} PUBLIC CommonTimer)
 
 # add PCH
@@ -85,11 +80,7 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
-# if (VCPKG_USE)
-#  file (TO_CMAKE_PATH ${VCPKG_ROOT}/installed/${VCPKG_TARGET_TRIPLET}/bin ACE_LIB_PATH)
-# else ()
-  file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
-# endif (VCPKG_USE)
+ file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" FILE_PATH)
  string (REPLACE "\\" "\\\\" FILE_PATH ${FILE_PATH})
  create_target_launcher (${EXECUTABLE}
@@ -97,7 +88,6 @@ elseif (WIN32)
                          ARGS "-s ${FILE_PATH} -t"
 #                        FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
-                                              G:/software/Development/dll
                                               ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
                                               ${PROJECT_BINARY_DIR}/src/err/${CMAKE_BUILD_TYPE}
                                               ${PROJECT_BINARY_DIR}/src/ui/${CMAKE_BUILD_TYPE}
@@ -106,7 +96,7 @@ elseif (WIN32)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE} -l -t
+          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE} -s ${FILE_PATH} -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 
 set_tests_properties (${EXECUTABLE}_test

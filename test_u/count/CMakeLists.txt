@@ -6,8 +6,14 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/timer)
 
+if (WIN32)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+endif (WIN32)
+
 ############## next target ################
-set (count_EXE_SRCS
+set (EXECUTABLE count)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
 #     ../test_u_common.h
@@ -15,9 +21,7 @@ set (count_EXE_SRCS
 #     targetver.h
      test_u.cpp)
 
-set (EXECUTABLE count)
 if (WIN32)
-# message (STATUS "MSVC_VERSION: ${MSVC_VERSION}")
  if (MSVC AND (NOT MSVC_VERSION LESS 1700))
   generate_product_version (VERSION_FILES
                             NAME ${EXECUTABLE}
@@ -36,33 +40,32 @@ if (WIN32)
                             ORIGINAL_FILENAME ""
                             INTERNAL_NAME ""
                             FILE_DESCRIPTION ${PACKAGE_DESCRIPTION})
- endif ()
+  set (${EXECUTABLE}_EXE_SRCS
+       ${${EXECUTABLE}_EXE_SRCS}
+       ${VERSION_FILES})
+ endif (MSVC AND (NOT MSVC_VERSION LESS 1700))
 endif (WIN32)
 
 #cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-if (UNIX)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${count_EXE_SRCS})
-elseif (WIN32)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${count_EXE_SRCS}
-                 ${VERSION_FILES})
-endif ()
+add_executable (${EXECUTABLE}
+                EXCLUDE_FROM_ALL
+                ${${EXECUTABLE}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_u")
 #cmake_policy (SET CMP0012 NEW)
 #if (WIN32 AND NOT BUILD_TEST_U)
 # set_target_properties (${EXECUTABLE} PROPERTIES EXCLUDE_FROM_DEFAULT_BUILD TRUE)
 #endif ()
 
-#add_dependencies (${ACESTREAM_TARGET_NAME} ACE)
-#add_dependencies (${EXECUTABLE} Common)
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonTimer)
 
 target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE} PUBLIC CommonLog)
 target_link_libraries (${EXECUTABLE} PUBLIC Common)
+target_link_libraries (${EXECUTABLE} PUBLIC CommonLog)
 target_link_libraries (${EXECUTABLE} PUBLIC CommonTimer)
 
 # add PCH
@@ -74,26 +77,26 @@ install (TARGETS ${EXECUTABLE}
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_u)
 
 if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
                          ARGS "-l -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
                          ENVIRONMENT foo=bar)
 elseif (WIN32)
-# if (VCPKG_USE)
-#  file (TO_CMAKE_PATH ${VCPKG_ROOT}/installed/${VCPKG_TARGET_TRIPLET}/bin ACE_LIB_PATH)
-# else ()
-  file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
-# endif (VCPKG_USE)
- set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                           ${ACE_LIB_PATH})
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
+ string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
+ file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
+ set (RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
                          ARGS "-l -t"
 #                        FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
-                          ENVIRONMENT foo=bar)
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
+                         ENVIRONMENT foo=bar)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test

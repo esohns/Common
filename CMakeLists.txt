@@ -263,10 +263,6 @@ endif (DEFINED ENV{LIB_ROOT})
 list (APPEND CMAKE_MODULE_PATH "${CMAKE_HELPERS_PATH}")
 include (generate_product_version)
 
-# enable (unit/integration) tests
-#include (CTest)
-#enable_testing ()
-
 ################################################################################
 
 add_subdirectory (test_u)

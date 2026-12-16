@@ -2,7 +2,6 @@
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 
-#include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/signal)
@@ -10,6 +9,7 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 ############## next target ################
 set (EXECUTABLE signal)
+
 set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
@@ -19,7 +19,6 @@ set (${EXECUTABLE}_EXE_SRCS
      test_u.cpp)
 
 if (WIN32)
-# message (STATUS "MSVC_VERSION: ${MSVC_VERSION}")
  if (MSVC AND (NOT MSVC_VERSION LESS 1700))
   generate_product_version (VERSION_FILES
                             NAME ${EXECUTABLE}
@@ -38,24 +37,26 @@ if (WIN32)
                             ORIGINAL_FILENAME ""
                             INTERNAL_NAME ""
                             FILE_DESCRIPTION ${PACKAGE_DESCRIPTION})
- endif ()
+  set (${EXECUTABLE}_EXE_SRCS
+       ${${EXECUTABLE}_EXE_SRCS}
+       ${VERSION_FILES})
+ endif (MSVC AND (NOT MSVC_VERSION LESS 1700))
 endif (WIN32)
 
 #cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-if (UNIX)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${${EXECUTABLE}_EXE_SRCS})
-elseif (WIN32)
- add_executable (${EXECUTABLE}
-                 EXCLUDE_FROM_ALL
-                 ${${EXECUTABLE}_EXE_SRCS}
-                 ${VERSION_FILES})
-endif ()
+add_executable (${EXECUTABLE}
+                EXCLUDE_FROM_ALL
+                ${${EXECUTABLE}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_u")
 
-#add_dependencies (${ACESTREAM_TARGET_NAME} ACE)
+#add_dependencies (${EXECUTABLE} ACE)
+
 add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonSignal)
+add_dependencies (${EXECUTABLE} CommonTimer)
+
+add_dependencies (${EXECUTABLE} Common_Test_U)
 
 target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
 
@@ -75,7 +76,9 @@ install (TARGETS ${EXECUTABLE}
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_u)
 
 if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
                          ARGS "-t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib

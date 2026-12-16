@@ -20,7 +20,7 @@ if (UNIX)
 endif (UNIX)
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
 # *TODO*: remove ASAP
- add_link_options ("LINKER:--warn-unresolved-symbols")
+# add_link_options ("LINKER:--warn-unresolved-symbols")
 endif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
 
 set (LIBRARY ${PROJECT_NAME}_Test_U)
@@ -56,7 +56,7 @@ if (WXWIDGETS_SUPPORT)
 endif (WXWIDGETS_SUPPORT)
 
 target_include_directories (${LIBRARY} PUBLIC
-                            $<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>)
+                            "$<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>")
 
 target_include_directories (${LIBRARY} PUBLIC
                             $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}>)
