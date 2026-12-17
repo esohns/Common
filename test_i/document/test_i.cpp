@@ -30,7 +30,7 @@
 #include "common_timer_tools.h"
 
 #define TEST_I_SOURCE_FILE_NAME "example.odt"
-#define TEST_I_OUTPUT_FILE_NAME "example.ppm"
+#define TEST_I_OUTPUT_FILE_NAME "output.ppm"
 
 void
 do_print_usage (const std::string& programName_in)
@@ -171,6 +171,74 @@ do_process_arguments (int argc_in,
   return true;
 }
 
+std::string
+filePathToUrl (const std::string& path_in)
+{
+  static const char hex[] = "0123456789ABCDEF";
+  std::string result = ACE_TEXT_ALWAYS_CHAR ("file:///");
+  for (unsigned char character : path_in)
+  {
+    if (character == '\\')
+      result += ACE_TEXT_ALWAYS_CHAR ("/");
+    else if ((character >= 'a' && character <= 'z') ||
+             (character >= 'A' && character <= 'Z') ||
+             (character >= '0' && character <= '9') ||
+             character == '/' || character == ':' || character == '-' ||
+             character == '_' || character == '.' || character == '~')
+      result += static_cast<char> (character);
+    else
+    {
+      result += ACE_TEXT_ALWAYS_CHAR ("%");
+      result += hex[character >> 4];
+      result += hex[character & 0x0F];
+    } // end ELSE
+  } // end FOR
+
+  return result;
+}
+
+bool
+createLightLibreOfficeProfile (std::string& profileUrl_out)
+{
+  std::string profile_directory = Common_File_Tools::getTempDirectory ();
+  profile_directory += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  profile_directory += ACE_TEXT_ALWAYS_CHAR ("test_i_lok_profile");
+  if (!Common_File_Tools::createDirectory (profile_directory))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to create LibreOffice profile directory: \"%s\"\n"),
+                ACE_TEXT (profile_directory.c_str ())));
+    return false;
+  } // end IF
+
+  std::string registry_path = profile_directory;
+  registry_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  registry_path += ACE_TEXT_ALWAYS_CHAR ("registrymodifications.xcu");
+  std::ofstream registry_file (registry_path.c_str (), std::ios::trunc);
+  if (!registry_file.is_open ())
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to create LibreOffice profile settings: \"%s\"\n"),
+                ACE_TEXT (registry_path.c_str ())));
+    return false;
+  } // end IF
+  registry_file << ACE_TEXT_ALWAYS_CHAR ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+                << ACE_TEXT_ALWAYS_CHAR ("<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n")
+                << ACE_TEXT_ALWAYS_CHAR ("<item oor:path=\"/org.openoffice.Office.Common/Appearance\"><prop oor:name=\"ApplicationAppearance\" oor:op=\"fuse\"><value>1</value></prop><prop oor:name=\"UseOnlyWhiteDocBackground\" oor:op=\"fuse\"><value>true</value></prop></item>\n")
+                << ACE_TEXT_ALWAYS_CHAR ("</oor:items>\n");
+  registry_file.close ();
+  if (!registry_file.good ())
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to write LibreOffice profile settings: \"%s\"\n"),
+                ACE_TEXT (registry_path.c_str ())));
+    return false;
+  } // end IF
+
+  profileUrl_out = filePathToUrl (profile_directory);
+  return true;
+}
+
 void
 do_work (const std::string& sourceFilePath_in,
          const std::string& outputFilePath_in)
@@ -179,6 +247,7 @@ do_work (const std::string& sourceFilePath_in,
 
 #if defined (LIBREOFFICE_SUPPORT)
   std::string lo_program_path;
+#if defined (ACE_LINUX)
 #if defined (IS_FEDORA_LINUX)
   lo_program_path = ACE_TEXT_ALWAYS_CHAR ("/usr/lib64/libreoffice/program");
 #elif defined (IS_UBUNTU_LINUX)
@@ -186,15 +255,55 @@ do_work (const std::string& sourceFilePath_in,
 #else
   lo_program_path = ACE_TEXT_ALWAYS_CHAR ("/usr/lib/libreoffice/program");
 #endif // IS_FEDORA_LINUX | IS_UBUNTU_LINUX |
-  lok::Office* office_p = lok::lok_cpp_init (lo_program_path.c_str (),
-                                             NULL);
-  ACE_ASSERT (office_p);
+#elif defined (ACE_WIN32) || defined (ACE_WIN64)
+  char* oo_sdk_path_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("OO_SDK_HOME"));
+  if (!oo_sdk_path_p)
+  {
+    oo_sdk_path_p =
+      ACE_TEXT_ALWAYS_CHAR ("C:\\Program Files\\LibreOffice\\sdk");
+    ACE_DEBUG ((LM_WARNING,
+                ACE_TEXT ("LibreOffice SDK path not found, falling back to \"%s\"\n"),
+                ACE_TEXT (oo_sdk_path_p)));
+  } // end IF
+  lo_program_path = oo_sdk_path_p;
+  lo_program_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  lo_program_path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_PARENT_SUBDIRECTORY);
+  lo_program_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  lo_program_path += ACE_TEXT_ALWAYS_CHAR ("program");
+#else
+#error not implemented, aborting
+#endif // platform
 
+  std::string lo_profile_url;
+  if (!createLightLibreOfficeProfile (lo_profile_url))
+    return;
+
+  lok::Office* office_p = lok::lok_cpp_init (lo_program_path.c_str (),
+                                             lo_profile_url.c_str ());
+  if (unlikely (!office_p))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to initialize LibreOfficeKit, returning\n")));
+    return;
+  } // end IF
+
+  std::string source_file_url =
+    ACE_TEXT_ALWAYS_CHAR ("file:///") + sourceFilePath_in;
   lok::Document* document_p =
-    office_p->documentLoad (sourceFilePath_in.c_str (),
+    office_p->documentLoad (source_file_url.c_str (),
                             NULL);
-  ACE_ASSERT (document_p);
-  document_p->initializeForRendering (NULL);
+  if (unlikely (!document_p))
+  {
+    char* error_p = office_p->getError ();
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to load document (was: \"%s\"): \"%s\", returning\n"),
+                ACE_TEXT (sourceFilePath_in.c_str ()),
+                ACE_TEXT (error_p)));
+    office_p->freeError (error_p);
+    delete office_p;
+    return;
+  } // end IF
+  document_p->initializeForRendering (ACE_TEXT_ALWAYS_CHAR ("{\".uno:ChangeTheme\":{\"type\":\"string\",\"value\":\"Light\"}}"));
 
   // twips (20th of a point, or: 1" = 1440 twips
   long docWidthTwips = 0, docHeightTwips = 0;
@@ -204,7 +313,7 @@ do_work (const std::string& sourceFilePath_in,
               ACE_TEXT ("document size (twips): %dx%d\n"),
               docWidthTwips, docHeightTwips));
 
-  // Render a 512x512 pixel tile covering a 3x3 inch (4320x4320 twips) area from top-left (0,0)
+  // Render a 1024x768 pixel tile area from top-left (0,0)
   const int canvasWidth  = 1024;
   const int canvasHeight = 768;
   const int tilePosX     = 0;
@@ -231,7 +340,7 @@ do_work (const std::string& sourceFilePath_in,
            << canvasHeight
            << ACE_TEXT_ALWAYS_CHAR ("\n255\n");
 
-  const int tileMode = document_p->getTileMode (); // LOK_TILEMODE_RGBA (0) or LOK_TILEMODE_BGRA (1)
+  const int tileMode = document_p->getTileMode ();
   unsigned char rgb[3], c0, c1, c2;
   for (int i = 0; i < canvasWidth * canvasHeight; ++i)
   {
@@ -239,6 +348,7 @@ do_work (const std::string& sourceFilePath_in,
     c1 = buffer_a[i * 4 + 1];
     c2 = buffer_a[i * 4 + 2];
 
+    // LOK_TILEMODE_RGBA (0) or LOK_TILEMODE_BGRA (1)
     if (tileMode == LOK_TILEMODE_BGRA)
     {
       rgb[0] = c2; // R
