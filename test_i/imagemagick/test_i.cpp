@@ -48,6 +48,8 @@
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -82,6 +84,8 @@ do_process_arguments (int argc_in,
                       std::string& sourceFilePath_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string path_root =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
@@ -155,6 +159,8 @@ do_process_arguments (int argc_in,
 void
 do_work (const std::string& sourceFilePath_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   std::string out_filename = Common_File_Tools::getTempDirectory ();
   out_filename += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   out_filename += ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME);
@@ -234,6 +240,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize

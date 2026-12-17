@@ -20,11 +20,14 @@
 #include "test_i_3.h"
 
 extern const char toplevel_widget_classname_string_[] =
-    ACE_TEXT_ALWAYS_CHAR ("wxID_DIALOG_MAIN");
+  ACE_TEXT_ALWAYS_CHAR ("wxID_DIALOG_MAIN");
 
 int
-main (int argc, char** argv)
+main (int argc,
+      char** argv)
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv[0]));
   
   Test_I_WxWidgetsApplication_t* application_p = NULL;
@@ -40,7 +43,7 @@ main (int argc, char** argv)
   struct Common_UI_wxWidgets_State& state_r =
     const_cast<struct Common_UI_wxWidgets_State&> (application_p->getR ());
   std::string module_name =
-      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY);
+    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY);
   module_name += ACE_DIRECTORY_SEPARATOR_STR;
   module_name += ACE_TEXT_ALWAYS_CHAR (COMMON_TEST_I_UI_SUBDIRECTORY);
   std::string path_root =

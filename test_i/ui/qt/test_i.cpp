@@ -4,11 +4,15 @@
 
 #include "mainwindow.h"
 
-#undef main
+#undef main // *NOTE*: avoid dependency on ACE
 int
-main (int argc, char* argv[])
+main (int argc,
+      char* argv[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   QApplication a (argc, argv);
+
   MainWindow w;
   w.show ();
 

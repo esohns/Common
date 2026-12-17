@@ -39,6 +39,8 @@
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -84,6 +86,8 @@ do_process_arguments (int argc_in,
                       bool& traceInformation_out,
                       bool& printVersionAndExit_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string path_root =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
@@ -176,6 +180,8 @@ do_work (int argc_in,
          const std::string& textureFilePath_in,
          const std::string& modelFilePath_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   //struct Common_Vulkan_CBData cb_data_s;
   //cb_data_s.tp1 = std::chrono::high_resolution_clock::now ();
 
@@ -200,6 +206,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize

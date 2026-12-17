@@ -5,7 +5,9 @@
 
 #include "cairo.h"
 #include "cairo-ps.h"
+#if defined (CUPS_SUPPORTED)
 #include "cups/cups.h"
+#endif // CUPS_SUPPORTED
 
 #include "ace/ACE.h"
 #include "ace/Get_Opt.h"
@@ -20,6 +22,7 @@
 #endif // HAVE_CONFIG_H
 
 #include "common_file_tools.h"
+#include "common_macros.h"
 #include "common_tools.h"
 
 #include "common_log_tools.h"
@@ -29,11 +32,15 @@
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
-  std::string path_root =
-    Common_File_Tools::getWorkingDirectory ();
+  // std::string path_root =
+  //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                     false);
 
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
@@ -58,8 +65,12 @@ do_process_arguments (int argc_in,
                       bool& logToFile_out,
                       bool& traceInformation_out)
 {
-  std::string path_root =
-    Common_File_Tools::getWorkingDirectory ();
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
+  // std::string path_root =
+  //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                     false);
 
   // initialize results
   logToFile_out = false;
@@ -127,49 +138,72 @@ void
 do_work (int argc_in,
          ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   // A4 width, height in points, from GhostView manual:
   //   http://www.gnu.org/software/gv/manual/html_node/Paper-Keywords-and-paper-size-in-points.html
   #define WIDTH  595
   #define HEIGHT 842
 
   // setup
-  char* tmpfilename = tempnam (NULL,NULL);
-  cairo_surface_t* surface = cairo_ps_surface_create (tmpfilename,
-                                                      WIDTH,
-                                                      HEIGHT);
-  cairo_t *context = cairo_create (surface);
+  char* tmpfilename = ACE_OS::tempnam (NULL,
+                                       ACE_TEXT_ALWAYS_CHAR ("common_"));
+  ACE_ASSERT (tmpfilename);
+  cairo_surface_t* surface =
+    cairo_ps_surface_create (tmpfilename,
+                             static_cast<double> (WIDTH), static_cast<double> (HEIGHT));
+  ACE_ASSERT (surface);
+  cairo_t* context = cairo_create (surface);
+  ACE_ASSERT (context);
 
   // draw some text
   cairo_select_font_face (context,
-                          "Arial Black",
+                          ACE_TEXT_ALWAYS_CHAR ("Arial Black"),
                           CAIRO_FONT_SLANT_NORMAL,
                           CAIRO_FONT_WEIGHT_NORMAL);
-  cairo_set_font_size (context, 30);
-  cairo_move_to (context, WIDTH/2, HEIGHT/2);
-  cairo_show_text (context, argv_in[1]); // the text we got as a parameter
+  cairo_set_font_size (context,
+                       30.0);
+  cairo_move_to (context,
+                 WIDTH / 2.0, HEIGHT / 2.0);
+  cairo_show_text (context,
+                   ACE_TEXT_ALWAYS_CHAR (argv_in[1])); // the text we got as a parameter
 
   // draw a dotted box
   const double pattern[] = {15.0, 10.0};
-  cairo_set_dash(context, pattern, 2, 0);
-  cairo_set_line_width(context, 5);
-  cairo_rectangle(context, WIDTH*0.33, HEIGHT*0.33, WIDTH*0.5, WIDTH*0.5);
-  cairo_stroke(context);
+  cairo_set_dash (context,
+                  pattern, 2, 0.0);
+  cairo_set_line_width (context,
+                        5.0);
+  cairo_rectangle (context,
+                   WIDTH * 0.33, HEIGHT * 0.33, WIDTH * 0.5, WIDTH * 0.5);
+  cairo_stroke (context);
+  cairo_show_page (context);
 
   // finish up
-  cairo_show_page(context);
-  cairo_destroy(context);
-  cairo_surface_flush(surface);
-  cairo_surface_destroy(surface);
+  cairo_destroy (context);
+  cairo_surface_flush (surface);
+  cairo_surface_destroy (surface);
 
   // print
-  cupsPrintFile (cupsGetDefault (), tmpfilename, "cairo PS", 0, NULL);
-  unlink(tmpfilename);
+#if defined (CUPS_SUPPORTED)
+  const char* name_p = cupsGetDefault ();
+  ACE_ASSERT (name_p);
+  cupsPrintFile (name_p,
+                 tmpfilename,
+                 ACE_TEXT_ALWAYS_CHAR ("cairo PS"),
+                 0, NULL);
+#endif // CUPS_SUPPORTED
+
+  // clean up
+  unlink (tmpfilename);
 }
 
 int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize
@@ -186,7 +220,13 @@ ACE_TMAIN (int argc_in,
   ACE_Profile_Timer process_profile;
   process_profile.start ();
 
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  Common_Tools::initialize (false,  // COM ?
+                            false); // RNG ?
+#else
   Common_Tools::initialize (false); // RNG ?
+#endif // ACE_WIN32 || ACE_WIN64
+  Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
 
   ACE_High_Res_Timer timer;
   ACE_Time_Value working_time;
@@ -205,16 +245,16 @@ ACE_TMAIN (int argc_in,
                              log_to_file,
                              trace_information))
   {
-    do_print_usage (ACE::basename (argv_in[0]));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
   // step1c: initialize logging and/or tracing
   if (log_to_file)
-    log_file_name =
-      Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                        ACE::basename (argv_in[0]));
-  if (!Common_Log_Tools::initialize (ACE::basename (argv_in[0]), // program name
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,              // log file name
                                      false,                      // log to syslog ?
                                      false,                      // trace messages ?
@@ -223,6 +263,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -251,7 +292,7 @@ ACE_TMAIN (int argc_in,
                 ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
     goto clean;
   } // end IF
-  ACE_OS::memset (&elapsed_rusage, 0, sizeof (elapsed_rusage));
+  ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));
   process_profile.elapsed_rusage (elapsed_rusage);
   user_time.set (elapsed_rusage.ru_utime);
   system_time.set (elapsed_rusage.ru_stime);
@@ -294,8 +335,8 @@ clean:
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

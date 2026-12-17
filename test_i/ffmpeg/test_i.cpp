@@ -54,6 +54,8 @@ enum Test_I_ModeType
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -93,6 +95,8 @@ do_process_arguments (int argc_in,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string path_root =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
@@ -178,6 +182,8 @@ do_work (int argc_in,
          const std::string& sourceFilePath_in,
          enum Test_I_ModeType mode_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   switch (mode_in)
   {
     case TEST_I_MODE_IMAGE:
@@ -290,6 +296,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize
@@ -334,15 +342,17 @@ ACE_TMAIN (int argc_in,
                              mode_type_e,
                              trace_information))
   {
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (!Common_File_Tools::isReadable (source_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -359,6 +369,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 

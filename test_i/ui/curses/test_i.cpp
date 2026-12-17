@@ -54,6 +54,8 @@ enum Test_I_ModeType
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -80,6 +82,8 @@ do_process_arguments (int argc_in,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   // initialize results
   mode_out = TEST_I_MODE_WINDOW;
   traceInformation_out = false;
@@ -151,6 +155,8 @@ do_work (int argc_in,
          ACE_TCHAR* argv_in[],
          enum Test_I_ModeType mode_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
 // #if defined (ACE_WIN32) || defined (ACE_WIN64)
 //   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
 //   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
@@ -217,6 +223,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize

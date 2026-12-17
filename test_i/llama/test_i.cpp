@@ -42,6 +42,8 @@ enum Test_I_ModeType
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -96,6 +98,8 @@ do_process_arguments (int argc_in,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string path_root =
     Common_File_Tools::getWorkingDirectory ();
 
@@ -204,6 +208,8 @@ do_work (int argc_in,
          const std::string& modelFilePath_in,
          enum Test_I_ModeType mode_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   // only print errors ?
   llama_log_set ([] (enum ggml_log_level level, const char * text, void * /* user_data */)
   {
@@ -417,6 +423,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize

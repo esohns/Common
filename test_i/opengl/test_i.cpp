@@ -88,6 +88,8 @@ GLUT_init_context_cb ()
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -123,6 +125,8 @@ do_process_arguments (int argc_in,
                       std::string& textureFilePath_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string path_root =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
@@ -199,6 +203,8 @@ do_work (int argc_in,
          ACE_TCHAR* argv_in[],
          const std::string& textureFilePath_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   struct Common_OpenGL_GLUT_CBData cb_data_s;
   cb_data_s.camera.position_ = {0.0f, 0.0f, TEST_I_OPENGL_DEFAULT_CAMERA_Z};
 
@@ -435,6 +441,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize

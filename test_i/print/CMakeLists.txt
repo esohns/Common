@@ -1,18 +1,19 @@
 if (UNIX)
  pkg_check_modules (PKG_CAIRO REQUIRED cairo)
  pkg_check_modules (PKG_CUPS REQUIRED cups)
-endif (UNIX)
 
-set (CUPS_LIB_FILE cups)
-find_library (CUPS_LIBRARY
-              NAMES ${CUPS_LIB_FILE} libcups.so libcups.so.2
-              PATHS /usr/lib /usr
-              PATH_SUFFIXES x86_64-linux-gnu lib64
-              DOC "searching for ${CUPS_LIB_FILE} (system paths)")
-#if (NOT EXISTS ACE_LIBRARY)
-if (NOT CUPS_LIBRARY)
- message (FATAL_ERROR "could not find ${CUPS_LIB_FILE} (was: \"${CUPS_LIBRARY}\"), aborting")
-endif (NOT CUPS_LIBRARY)
+ set (CUPS_LIB_FILE cups)
+ find_library (CUPS_LIBRARY
+               NAMES ${CUPS_LIB_FILE} libcups.so libcups.so.2
+               PATHS /usr/lib /usr
+               PATH_SUFFIXES x86_64-linux-gnu lib64
+               DOC "searching for ${CUPS_LIB_FILE} (system paths)")
+ if (NOT CUPS_LIBRARY)
+  message (FATAL_ERROR "could not find ${CUPS_LIB_FILE} (was: \"${CUPS_LIBRARY}\"), aborting")
+ else ()
+   add_definitions (-DCUPS_SUPPORTED)
+ endif (NOT CUPS_LIBRARY)
+endif (UNIX)
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
@@ -20,8 +21,10 @@ string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 ############## definitions ###############
 
 ############## includes ###############
-include_directories (${PKG_CAIRO_INCLUDE_DIRS})
-#include_directories (${PKG_CUPS_INCLUDE_DIRS})
+if (UNIX)
+ include_directories (${PKG_CAIRO_INCLUDE_DIRS})
+ #include_directories (${PKG_CUPS_INCLUDE_DIRS})
+endif (UNIX)
 
 if (WIN32)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../3rd_party)
@@ -36,22 +39,33 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
 
 ############## next target ###############
-set (print_EXE_SRCS
+set (EXECUTABLE print)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
 #     ../test_i_common.h
 #     ../test_i_defines.h
      test_i.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-set (EXECUTABLE print)
 add_executable (${EXECUTABLE}
                 EXCLUDE_FROM_ALL
-                ${print_EXE_SRCS})
+                ${${EXECUTABLE}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
 
-target_link_libraries (${EXECUTABLE} ${PKG_CAIRO_LIBRARIES})
-target_link_libraries (${EXECUTABLE} ${CUPS_LIBRARY})
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonParser)
+add_dependencies (${EXECUTABLE} CommonTimer)
+
+#add_dependencies (${EXECUTABLE} Common_Test_I)
+
+if (UNIX)
+ target_link_libraries (${EXECUTABLE} ${PKG_CAIRO_LIBRARIES})
+ target_link_libraries (${EXECUTABLE} ${CUPS_LIBRARY})
+endif (UNIX)
 
 target_link_libraries (${EXECUTABLE} ${ACE_LIBRARY})
 
@@ -70,12 +84,17 @@ install (TARGETS ${EXECUTABLE}
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_i)
 
 ################ launchers ###############
-if (WIN32)
+if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+elseif (WIN32)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
+ string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
+
  file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
- set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                           ${ACE_LIB_PATH})
-endif (WIN32)
+ set (RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH})
+endif ()
 create_target_launcher (${EXECUTABLE}
+                        COMMAND ${COMMAND}
                         ARGS "-d -e -f test.txt -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
@@ -84,7 +103,7 @@ create_target_launcher (${EXECUTABLE}
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
+          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE} -d -e -f test.txt -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 set_tests_properties (${EXECUTABLE}_test
                       PROPERTIES
