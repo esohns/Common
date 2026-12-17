@@ -287,8 +287,7 @@ do_work (const std::string& sourceFilePath_in,
     return;
   } // end IF
 
-  std::string source_file_url =
-    ACE_TEXT_ALWAYS_CHAR ("file:///") + sourceFilePath_in;
+  std::string source_file_url = filePathToUrl (sourceFilePath_in);
   lok::Document* document_p =
     office_p->documentLoad (source_file_url.c_str (),
                             NULL);
@@ -332,7 +331,7 @@ do_work (const std::string& sourceFilePath_in,
 
   // Save buffer to a simple binary PPM (RGB) file to verify output
   std::ofstream out_file (outputFilePath_in,
-                          std::ios::binary);
+                          std::ios::binary | std::ios::trunc);
   ACE_ASSERT (out_file.is_open ());
   out_file << ACE_TEXT_ALWAYS_CHAR ("P6\n")
            << canvasWidth
