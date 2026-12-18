@@ -47,36 +47,43 @@ float incrementSpeed = 0.6f;
 float
 calculateX (float i, float j, float k)
 {
-  return j * std::sin (A) * std::sin (B) * std::cos (C) - k * std::cos (A) * std::sin (B) * std::cos (C) +
-         j * std::cos (A) * std::sin (C) + k * std::sin (A) * std::sin (C) + i * std::cos (B) * std::cos (C);
+  return j * std::sin (A) * std::sin (B) * std::cos (C) -
+         k * std::cos (A) * std::sin (B) * std::cos (C) +
+         j * std::cos (A) * std::sin (C) +
+         k * std::sin (A) * std::sin (C) +
+         i * std::cos (B) * std::cos (C);
 }
 
 float
 calculateY (float i, float j, float k)
 {
-  return j * std::cos (A) * std::cos (C) + k * std::sin (A) * std::cos (C) -
-         j * std::sin (A) * std::sin (B) * std::sin (C) + k * std::cos (A) * std::sin (B) * std::sin (C) -
+  return j * std::cos (A) * std::cos (C) +
+         k * std::sin (A) * std::cos (C) -
+         j * std::sin (A) * std::sin (B) * std::sin (C) +
+         k * std::cos (A) * std::sin (B) * std::sin (C) -
          i * std::cos (B) * std::sin (C);
 }
 
 float
 calculateZ (float i, float j, float k)
 {
-  return k * std::cos (A) * std::cos (B) - j * std::sin (A) * std::cos (B) + i * std::sin (B);
+  return k * std::cos (A) * std::cos (B) -
+         j * std::sin (A) * std::cos (B) +
+         i * std::sin (B);
 }
 
 void
-calculateForSurface (float cubeX, float cubeY, float cubeZ, int ch)
+calculateForSurface (float i, float j, float k,
+                     int ch)
 {
-  float x = calculateX (cubeX, cubeY, cubeZ);
-  float y = calculateY (cubeX, cubeY, cubeZ);
-  float z = calculateZ (cubeX, cubeY, cubeZ) + distanceFromCam;
+  float x = calculateX (i, j, k);
+  float y = calculateY (i, j, k);
+  float z = calculateZ (i, j, k) + distanceFromCam;
 
   float ooz = 1.0f / z;
-
-  int xp = (int)(width / 2.0f + horizontalOffset + K1 * ooz * x * 2.0f);
-  int yp = (int)(height / 2.0f + K1 * ooz * y);
-
+  int xp =
+    static_cast<int> (width / 2.0f + horizontalOffset + K1 * ooz * x * 2.0f);
+  int yp = static_cast<int> (height / 2.0f + K1 * ooz * y);
   int idx = xp + yp * width;
   ACE_ASSERT (idx >= 0 && idx < width * height);
   if (ooz > zBuffer[idx])
@@ -211,13 +218,22 @@ do_work (int argc_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       struct _COORD coord_s;
       ACE_OS::memset (&coord_s, 0, sizeof (struct _COORD));
-      coord_s.X = 256;
-      coord_s.Y = 256;
+      coord_s.X = 32;
+      coord_s.Y = 64;
       if (!Common_UI_Tools::setConsoleFontSize (coord_s))
       {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("failed to Common_UI_Tools::setConsoleFontSize(%d,%d), returning\n"),
                     coord_s.X, coord_s.Y));
+        return;
+      } // end IF
+#else
+      int factor = 2;
+      if (!Common_UI_Tools::setConsoleFontSize (factor))
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to Common_UI_Tools::setConsoleFontSize(%d), returning\n"),
+                    factor));
         return;
       } // end IF
 #endif // ACE_WIN32 || ACE_WIN64
@@ -229,7 +245,21 @@ do_work (int argc_in,
     case TEST_I_MODE_WINDOW_SIZE:
     {
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-      struct _SMALL_RECT small_rect_s = Common_UI_Tools::setConsoleMaxWindowSize ();
+      struct _SMALL_RECT small_rect_s =
+        Common_UI_Tools::setConsoleWindowSize (0, 0); // --> max
+      if (small_rect_s.Right == 0 || small_rect_s.Bottom == 0)
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to Common_UI_Tools::setConsoleWindowSize(0,0), returning\n")));
+        return;
+      } // end IF
+#else
+      if (!Common_UI_Tools::setConsoleSize (128, 32))
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to Common_UI_Tools::setConsoleSize(128,32), returning\n")));
+        return;
+      } // end IF
 #endif // ACE_WIN32 || ACE_WIN64
 
       std::cout << ACE_TEXT_ALWAYS_CHAR ("Hello World !") << std::endl;

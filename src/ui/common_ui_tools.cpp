@@ -1980,9 +1980,10 @@ Common_UI_Tools::isMaximized (HWND window_in)
   struct tagWINDOWPLACEMENT window_placement_s;
   ACE_OS::memset (&window_placement_s, 0, sizeof (struct tagWINDOWPLACEMENT));
 
-  window_placement_s.length = sizeof(struct tagWINDOWPLACEMENT);
-  if (unlikely (!GetWindowPlacement (window_in,
-                                     &window_placement_s)))
+  window_placement_s.length = sizeof (struct tagWINDOWPLACEMENT);
+  BOOL result = GetWindowPlacement (window_in,
+                                    &window_placement_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to GetWindowPlacement(%@): \"%s\", aborting\n"),
@@ -1993,22 +1994,23 @@ Common_UI_Tools::isMaximized (HWND window_in)
 
   return (window_placement_s.showCmd == SW_SHOWMAXIMIZED);
 }
-#endif // ACE_WIN32 || ACE_WIN64
 
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
 Common_UI_Resolution_t
-Common_UI_Tools::getConsoleSize (bool getMaxSize_in)
+Common_UI_Tools::getConsoleSize (bool getMaxWindowSize_in)
 {
   COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::getConsoleSize"));
 
-  Common_UI_Resolution_t resolution_s = {0, 0};
+  Common_UI_Resolution_t resolution_s;
+  ACE_OS::memset (&resolution_s, 0, sizeof (Common_UI_Resolution_t));
 
   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
 
   struct _CONSOLE_SCREEN_BUFFER_INFO buffer_s;
   ACE_OS::memset (&buffer_s, 0, sizeof (struct _CONSOLE_SCREEN_BUFFER_INFO));
-  if (!GetConsoleScreenBufferInfo (console_h, &buffer_s))
+  BOOL result = GetConsoleScreenBufferInfo (console_h,
+                                            &buffer_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", aborting\n"),
@@ -2016,9 +2018,10 @@ Common_UI_Tools::getConsoleSize (bool getMaxSize_in)
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return resolution_s;
   } // end IF
-
-  resolution_s.cx = getMaxSize_in ? buffer_s.dwMaximumWindowSize.X : buffer_s.dwSize.X;
-  resolution_s.cy = getMaxSize_in ? buffer_s.dwMaximumWindowSize.Y : buffer_s.dwSize.Y;
+  resolution_s.cx =
+    getMaxWindowSize_in ? buffer_s.dwMaximumWindowSize.X : buffer_s.dwSize.X;
+  resolution_s.cy =
+    getMaxWindowSize_in ? buffer_s.dwMaximumWindowSize.Y : buffer_s.dwSize.Y;
 
   return resolution_s;
 }
@@ -2034,9 +2037,10 @@ Common_UI_Tools::setConsoleFontSize (const struct _COORD& size_in)
   struct _CONSOLE_FONT_INFOEX console_font_info_ex_s;
   ACE_OS::memset (&console_font_info_ex_s, 0, sizeof (struct _CONSOLE_FONT_INFOEX));
   console_font_info_ex_s.cbSize = sizeof (struct _CONSOLE_FONT_INFOEX);
-  if (GetCurrentConsoleFontEx (console_h,
-                               FALSE,
-                               &console_font_info_ex_s) == FALSE)
+  BOOL result = GetCurrentConsoleFontEx (console_h,
+                                         FALSE,
+                                         &console_font_info_ex_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to GetCurrentConsoleFontEx(%@): \"%s\", aborting\n"),
@@ -2046,9 +2050,10 @@ Common_UI_Tools::setConsoleFontSize (const struct _COORD& size_in)
   } // end IF
 
   console_font_info_ex_s.dwFontSize = size_in;
-  if (SetCurrentConsoleFontEx (console_h,
-                               FALSE,
-                               &console_font_info_ex_s) == FALSE)
+  result = SetCurrentConsoleFontEx (console_h,
+                                    FALSE,
+                                    &console_font_info_ex_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to SetCurrentConsoleFontEx(%@): \"%s\", aborting\n"),
@@ -2069,36 +2074,44 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
 
   struct _CONSOLE_SCREEN_BUFFER_INFO console_info_s;
-  if (!GetConsoleScreenBufferInfo (console_h, &console_info_s))
+  ACE_OS::memset (&console_info_s, 0, sizeof (struct _CONSOLE_SCREEN_BUFFER_INFO));
+  BOOL result = GetConsoleScreenBufferInfo (console_h,
+                                            &console_info_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", returning\n"),
+                ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", aborting\n"),
                 console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
   } // end IF
 
-  struct _SMALL_RECT small_rect_s = {0, 0, 0, 0};
+  struct _SMALL_RECT small_rect_s;
+  ACE_OS::memset (&small_rect_s, 0, sizeof (struct _SMALL_RECT));
   small_rect_s.Right =
     (console_info_s.srWindow.Right - console_info_s.srWindow.Left + 1 < size_in.X ? console_info_s.srWindow.Right - console_info_s.srWindow.Left
                                                                                   : size_in.X - 1);
   small_rect_s.Bottom =
     (console_info_s.srWindow.Bottom - console_info_s.srWindow.Top + 1 < size_in.Y ? console_info_s.srWindow.Bottom - console_info_s.srWindow.Top
                                                                                   : size_in.Y - 1);
-  if (SetConsoleWindowInfo (console_h, TRUE, &small_rect_s) == FALSE)
+  result = SetConsoleWindowInfo (console_h,
+                                 TRUE,
+                                 &small_rect_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to shrink console window: \"%s\", returning\n"),
+                ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", aborting\n"),
+                console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
   } // end IF
 
-  BOOL result = SetConsoleScreenBufferSize (console_h,
-                                            size_in);
-  if (unlikely (result == 0))
+  result = SetConsoleScreenBufferSize (console_h,
+                                       size_in);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to SetConsoleScreenBufferSize(%d,%d): \"%s\", returning\n"),
+                ACE_TEXT ("failed to SetConsoleScreenBufferSize(%d,%d): \"%s\", aborting\n"),
                 size_in.X, size_in.Y,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
@@ -2109,55 +2122,50 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
   result = SetConsoleWindowInfo (console_h,
                                  TRUE,
                                  &small_rect_s);
-  if (unlikely (result == FALSE))
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", returning\n"),
+                ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", aborting\n"),
                 console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
   } // end IF
 
   HWND console_window_h = GetConsoleWindow ();
+  ACE_ASSERT (console_window_h);
   RECT window_rect_s, client_rect_s;
   struct _CONSOLE_FONT_INFOEX console_font_info_ex_s;
-  ACE_OS::memset (&console_font_info_ex_s, 0, sizeof (console_font_info_ex_s));
-  console_font_info_ex_s.cbSize = sizeof (console_font_info_ex_s);
+  ACE_OS::memset (&console_font_info_ex_s, 0, sizeof (struct _CONSOLE_FONT_INFOEX));
+  console_font_info_ex_s.cbSize = sizeof (struct _CONSOLE_FONT_INFOEX);
   if (console_window_h == NULL ||
       !GetWindowRect (console_window_h, &window_rect_s) ||
       !GetClientRect (console_window_h, &client_rect_s) ||
       !GetCurrentConsoleFontEx (console_h, FALSE, &console_font_info_ex_s))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to determine console window dimensions: \"%s\", returning\n"),
+                ACE_TEXT ("failed to determine console window dimensions: \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
   } // end IF
-
-  LONG cell_width = console_font_info_ex_s.dwFontSize.X;
-  LONG cell_height = console_font_info_ex_s.dwFontSize.Y;
-  if (cell_width <= 0 || cell_height <= 0)
-  {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("invalid console font cell size (%d,%d), returning\n"),
-                cell_width, cell_height));
-    return false;
-  } // end IF
+  ACE_ASSERT (console_font_info_ex_s.dwFontSize.X > 0 && console_font_info_ex_s.dwFontSize.Y > 0);
 
   LONG non_client_width = (window_rect_s.right - window_rect_s.left) -
                           (client_rect_s.right - client_rect_s.left);
   LONG non_client_height = (window_rect_s.bottom - window_rect_s.top) -
                            (client_rect_s.bottom - client_rect_s.top);
-  LONG window_width = size_in.X * cell_width + non_client_width;
-  LONG window_height = size_in.Y * cell_height + non_client_height;
-  if (!SetWindowPos (console_window_h,
-                     NULL,
-                     0, 0,
-                     window_width, window_height,
-                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE))
+  int window_width =
+    size_in.X * console_font_info_ex_s.dwFontSize.X + non_client_width;
+  int window_height =
+    size_in.Y * console_font_info_ex_s.dwFontSize.Y + non_client_height;
+  result = SetWindowPos (console_window_h,
+                         NULL,
+                         0, 0,
+                         window_width, window_height,
+                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to resize console window to %dx%d pixels: \"%s\", returning\n"),
+                ACE_TEXT ("failed to resize console window (was: %dx%d pixels): \"%s\", aborting\n"),
                 window_width, window_height,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return false;
@@ -2167,10 +2175,10 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
 }
 
 struct _SMALL_RECT
-Common_UI_Tools::setConsoleMaxWindowSize (ACE_INT16 requestedWidth_in,
-                                          ACE_INT16 requestedHeight_in)
+Common_UI_Tools::setConsoleWindowSize (ACE_INT16 requestedWidth_in,
+                                       ACE_INT16 requestedHeight_in)
 {
-  COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::setConsoleMaxWindowSize"));
+  COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::setConsoleWindowSize"));
 
   // sanity check(s)
   ACE_ASSERT (requestedWidth_in >= 0);
@@ -2190,6 +2198,7 @@ Common_UI_Tools::setConsoleMaxWindowSize (ACE_INT16 requestedWidth_in,
   if (unlikely (requestedWidth_in || requestedHeight_in))
   {
     struct _COORD coord_s;
+    ACE_OS::memset (&coord_s, 0, sizeof (struct _COORD));
     coord_s.X =
       requestedWidth_in ? requestedWidth_in : console_screen_buffer_info_ex_s.dwSize.X;
     coord_s.Y =
@@ -2206,23 +2215,37 @@ Common_UI_Tools::setConsoleMaxWindowSize (ACE_INT16 requestedWidth_in,
     } // end IF
     result = GetConsoleScreenBufferInfoEx (console_h,
                                            &console_screen_buffer_info_ex_s);
-    ACE_ASSERT (result == TRUE);
+    if (unlikely (result != TRUE))
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to GetConsoleScreenBufferInfoEx(%@): \"%s\", returning\n"),
+                  console_h,
+                  ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+      return {0, 0, 0, 0};
+    } // end IF
   } // end IF
 
-  struct _SMALL_RECT small_rect_s = {0, 0, 0, 0};
-  small_rect_s.Right =
-    (requestedWidth_in ? requestedWidth_in - 1 : console_screen_buffer_info_ex_s.dwMaximumWindowSize.X - 1);
-  small_rect_s.Bottom =
-    (requestedHeight_in ? requestedHeight_in - 1 : console_screen_buffer_info_ex_s.dwMaximumWindowSize.Y - 1);
-  if (SetConsoleWindowInfo (console_h,
-                            TRUE,
-                            &small_rect_s) == FALSE)
+  struct _SMALL_RECT small_rect_s;
+  ACE_OS::memset (&small_rect_s, 0, sizeof (struct _SMALL_RECT));
+  small_rect_s.Right = console_screen_buffer_info_ex_s.dwMaximumWindowSize.X - 1;
+  small_rect_s.Bottom = console_screen_buffer_info_ex_s.dwMaximumWindowSize.Y - 1;
+  result = SetConsoleWindowInfo (console_h,
+                                 TRUE,
+                                 &small_rect_s);
+  if (unlikely (result != TRUE))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", returning\n"),
                 console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
     return {0, 0, 0, 0};
+  } // end IF
+
+  if (unlikely (requestedWidth_in || requestedHeight_in))
+  {
+    ACE_OS::memset (&small_rect_s, 0, sizeof (struct _SMALL_RECT));
+    small_rect_s.Right = requestedWidth_in - 1;
+    small_rect_s.Bottom = requestedHeight_in - 1;
   } // end IF
 
   return small_rect_s;
@@ -2233,7 +2256,8 @@ Common_UI_Tools::getConsoleSize ()
 {
   COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::getConsoleSize"));
 
-  Common_UI_Resolution_t resolution_s = {0, 0};
+  Common_UI_Resolution_t resolution_s;
+  ACE_OS::memset (&resolution_s, 0, sizeof (Common_UI_Resolution_t));
 
   struct winsize window_size_s;
   if (ACE_OS::ioctl (STDOUT_FILENO, TIOCGWINSZ, &window_size_s) == -1 ||

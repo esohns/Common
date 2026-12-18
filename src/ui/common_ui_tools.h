@@ -96,15 +96,17 @@ class Common_UI_Tools
 
   // console
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  static Common_UI_Resolution_t getConsoleSize (bool = false); // get maximum size ? : current
+  static Common_UI_Resolution_t getConsoleSize (bool = false); // get maximum window (!) size ? : current console size
   static bool setConsoleFontSize (const struct _COORD&); // x/y
   static bool setConsoleSize (const struct _COORD&); // x/y
-  static struct _SMALL_RECT setConsoleMaxWindowSize (ACE_INT16 = 0,  // requested width ? : max (as per dwMaximumWindowSize)
-                                                     ACE_INT16 = 0); // requested height ? : max (as per dwMaximumWindowSize)
+  // *TODO*: it's not clear what this does... remove ASAP
+  static struct _SMALL_RECT setConsoleWindowSize (ACE_INT16 = 0,  // requested columns ? : max (as per dwMaximumWindowSize)
+                                                  ACE_INT16 = 0); // requested rows ? : max (as per dwMaximumWindowSize)
 #else
   static Common_UI_Resolution_t getConsoleSize ();
   static bool setConsoleFontSize (int); // factor
-  static bool setConsoleSize (int, int); // x/y
+  static bool setConsoleSize (int,  // x
+                              int); // y
 #endif // ACE_WIN32 || ACE_WIN64
 
  private:
