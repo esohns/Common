@@ -1112,24 +1112,25 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
                 ACE_TEXT (command_line_string.c_str ())));
     return result; // *TODO*: avoid false negatives
   } // end IF
-  if (command_output_string.empty())
+  if (command_output_string.empty ())
     return result;
 
   std::istringstream converter;
   converter.str (command_output_string);
   char buffer_a[BUFSIZ];
+  ACE_OS::memset (buffer_a, 0, sizeof (char[BUFSIZ]));
   std::vector<std::string> results_a;
   do
   {
-    if (converter.eof ())
-      break; // done
     converter.getline (buffer_a, sizeof (char[BUFSIZ]));
+    if (!ACE_OS::strcmp (buffer_a, ACE_TEXT_ALWAYS_CHAR ("")))
+      continue;
     results_a.push_back (buffer_a);
     // ACE_DEBUG ((LM_DEBUG,
     //             ACE_TEXT ("found executable (was: \"%s\"): \"%s\"\n"),
     //             ACE_TEXT (executableName_in.c_str ()),
     //             ACE_TEXT (buffer_a)));
-  } while (true);
+  } while (!converter.eof ());
 
   // *TODO*: how to best distinguish between different executables ?
   std::sort (results_a.begin (), results_a.end (),
@@ -1142,7 +1143,6 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
 #else
   ACE_ASSERT (false);
   ACE_NOTSUP_RETURN (result);
-  ACE_NOTREACHED (return result;)
 #endif // ACE_LINUX
 
   return result;

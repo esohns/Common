@@ -400,6 +400,4 @@ Common_OS_Tools::isInstalled (const std::string& executableName_in,
   ACE_ASSERT (false); // *TODO*
   ACE_NOTSUP_RETURN (result);
   ACE_NOTREACHED (return result;)
-
-  return result;
 }

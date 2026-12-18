@@ -19,12 +19,9 @@
 ***************************************************************************/
 #include "stdafx.h"
 
-#include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <utility>
-#include <vector>
 
 #include "ace/ACE.h"
 #include "ace/Get_Opt.h"
@@ -35,8 +32,10 @@
 #include "ace/Log_Msg.h"
 #include "ace/Profile_Timer.h"
 
-#include "common_defines.h"
+#include "common_macros.h"
+#include "common_os_tools.h"
 #include "common_process_tools.h"
+#include "common_tools.h"
 
 #include "common_log_tools.h"
 
@@ -47,6 +46,7 @@
 enum Test_U_ModeType
 {
   TEST_U_MODE_DEFAULT = 0,
+  TEST_U_MODE_FIND,
   ////////////////////////////////////////
   TEST_U_MODE_MAX,
   TEST_U_MODE_INVALID
@@ -68,15 +68,23 @@ do_print_usage (const std::string& programName_in)
             << std::endl << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-c: command [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-c          : command [")
             << ACE_TEXT_ALWAYS_CHAR (TEST_U_DEFAULT_COMMAND)
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l: log to a file [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l          : log to a file [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t: trace information [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-m [INTEGER]: program mode [")
+            << TEST_U_MODE_DEFAULT
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t          : trace information [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-v          : print version and exit [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
@@ -88,7 +96,8 @@ do_process_arguments (int argc_in,
                       enum Test_U_ModeType& mode_out,
                       std::string& command_out,
                       bool& logToFile_out,
-                      bool& traceInformation_out)
+                      bool& traceInformation_out,
+                      bool& printVersionAndExit_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
@@ -97,10 +106,11 @@ do_process_arguments (int argc_in,
   command_out = ACE_TEXT_ALWAYS_CHAR (TEST_U_DEFAULT_COMMAND);
   logToFile_out = false;
   traceInformation_out = false;
+  printVersionAndExit_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("c:lt"),
+                               ACE_TEXT ("c:lm:tv"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -121,9 +131,23 @@ do_process_arguments (int argc_in,
         logToFile_out = true;
         break;
       }
+      case 'm':
+      {
+        std::istringstream converter;
+        converter.str (ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ()));
+        int mode_i;
+        converter >> mode_i;
+        mode_out = static_cast<enum Test_U_ModeType> (mode_i);
+        break;
+      }
       case 't':
       {
         traceInformation_out = true;
+        break;
+      }
+      case 'v':
+      {
+        printVersionAndExit_out = true;
         break;
       }
       // error handling
@@ -186,11 +210,29 @@ do_work (int argc_in,
                    exit_status));
         return;
       } // end IF
-      ACE_DEBUG ((LM_DEBUG,
+      ACE_DEBUG ((LM_INFO,
                   ACE_TEXT ("\"%s\" returned %d: \"%s\"\n"),
                   ACE_TEXT (commandline_string.c_str ()),
                   exit_status,
                   ACE_TEXT (output_string.c_str ())));
+
+      break;
+    }
+    case TEST_U_MODE_FIND:
+    {
+      std::string command_path_string;
+      if (!Common_OS_Tools::isInstalled (command_in,
+                                         command_path_string))
+      {
+        ACE_DEBUG ((LM_INFO,
+                    ACE_TEXT ("program (was: \"%s\") not found, returning\n"),
+                    ACE_TEXT (command_in.c_str ())));
+        return;
+      } // end IF
+      ACE_DEBUG ((LM_INFO,
+                  ACE_TEXT ("found program \"%s\" here: \"%s\"\n"),
+                  ACE_TEXT (command_in.c_str ()),
+                  ACE_TEXT (command_path_string.c_str ())));
 
       break;
     }
@@ -209,6 +251,8 @@ do_work (int argc_in,
 //error:
 //  ;
 }
+
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
 
 int
 ACE_TMAIN (int argc_in,
@@ -238,6 +282,7 @@ ACE_TMAIN (int argc_in,
     ACE_TEXT_ALWAYS_CHAR (TEST_U_DEFAULT_COMMAND);
   bool trace_information_b = false;
   bool log_to_file = false;
+  bool print_version_and_exit_b = false;
   std::string log_file_name;
   ACE_High_Res_Timer timer;
   ACE_Time_Value working_time;
@@ -247,7 +292,8 @@ ACE_TMAIN (int argc_in,
                              mode_type_e,
                              command_line_string,
                              log_to_file,
-                             trace_information_b))
+                             trace_information_b,
+                             print_version_and_exit_b))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
@@ -267,6 +313,15 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
+    goto clean;
+  } // end IF
+
+  if (print_version_and_exit_b)
+  {
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    result = EXIT_SUCCESS;
 
     goto clean;
   } // end IF

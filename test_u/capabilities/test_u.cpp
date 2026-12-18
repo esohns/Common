@@ -18,17 +18,26 @@
  *
  */
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <errno.h>
-#include <sys/prctl.h>
-#include <linux/capability.h>
-#include <unistd.h>
+#include "stdafx.h"
+
+#include "stdlib.h"
+#include "stdio.h"
+
+#include "sys/prctl.h"
+
+#if defined (ACE_LINUX)
+#include "linux/capability.h"
+#endif // ACE_LINUX
+
+#include "unistd.h"
 
 /* Defintion to be updated in the user space include files */
 //#define PR_CAP_AMBIENT 45
 
-int main (int argc, char** argv)
+#undef main // *NOTE*: avoid dependency on ACE
+int
+main (int argc,
+      char** argv)
 {
 //  int rc;
 

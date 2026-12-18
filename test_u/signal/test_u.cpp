@@ -187,7 +187,7 @@ do_process_arguments (int argc_in,
       {
         std::istringstream converter;
         converter.str (ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ()));
-        int mode_i = 0;
+        int mode_i;
         converter >> mode_i;
         mode_out = static_cast<enum Test_U_Common_Signal_ModeType> (mode_i);
         break;

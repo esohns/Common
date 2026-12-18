@@ -19,12 +19,14 @@
  ***************************************************************************/
 #include "stdafx.h"
 
-#include <sys/prctl.h>
-#include <linux/capability.h>
-#include <linux/securebits.h>
-
 #include <iostream>
 #include <string>
+
+#if defined (ACE_LINUX)
+#include "linux/capability.h"
+#include "linux/securebits.h"
+#endif // ACE_LINUX
+#include "sys/prctl.h"
 
 #include "ace/ACE.h"
 #include "ace/Get_Opt.h"
@@ -33,29 +35,25 @@
 #include "ace/Time_Value.h"
 #include "ace/Version.h"
 
+#if defined (HAVE_CONFIG_H)
+#include "Common_config.h"
+#endif // HAVE_CONFIG_H
+
+#include "common_macros.h"
 #include "common_os_tools.h"
+#include "common_tools.h"
 
 #include "common_log_tools.h"
 
 #include "common_timer_tools.h"
 
-#if defined (HAVE_CONFIG_H)
-#include "Common_config.h"
-#endif // HAVE_CONFIG_H
-
-//#include "test_u_common.h"
-//#include "test_u_defines.h"
-
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
-
-//  std::string configuration_path =
-//    Common_File_Tools::getWorkingDirectory ();
 
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
@@ -89,20 +87,17 @@ do_printUsage (const std::string& programName_in)
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR** argv_in, // cannot be const...
-                     unsigned long& ambientCapability_out,
-                     unsigned long& boundingCapability_out,
-                     int& secBitKeepCaps_out,
-                     bool& logToFile_out,
-                     bool& printCapabilities_out,
-                     bool& traceInformation_out,
-                     bool& printVersionAndExit_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR** argv_in, // cannot be const...
+                      unsigned long& ambientCapability_out,
+                      unsigned long& boundingCapability_out,
+                      int& secBitKeepCaps_out,
+                      bool& logToFile_out,
+                      bool& printCapabilities_out,
+                      bool& traceInformation_out,
+                      bool& printVersionAndExit_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
-
-//  std::string configuration_path =
-//    Common_File_Tools::getWorkingDirectory ();
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
   ambientCapability_out = 0;
@@ -292,60 +287,6 @@ do_processArguments (int argc_in,
 //}
 
 void
-do_printVersion (const std::string& programName_in)
-{
-  COMMON_TRACE (ACE_TEXT ("::do_printVersion"));
-
-  std::ostringstream converter;
-
-  // compiler version string...
-  converter << ACE::compiler_major_version ();
-  converter << ACE_TEXT_ALWAYS_CHAR (".");
-  converter << ACE::compiler_minor_version ();
-  converter << ACE_TEXT_ALWAYS_CHAR (".");
-  converter << ACE::compiler_beta_version ();
-
-  std::cout << programName_in
-            << ACE_TEXT_ALWAYS_CHAR (" compiled on ")
-            << ACE_TEXT_ALWAYS_CHAR (ACE::compiler_name ())
-            << ACE_TEXT (" ")
-            << converter.str ()
-            << std::endl << std::endl;
-
-  std::cout << ACE_TEXT ("libraries: ")
-            << std::endl
-#if defined (HAVE_CONFIG_H)
-            << ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME)
-            << ACE_TEXT_ALWAYS_CHAR (": ")
-//            << ACE_TEXT_ALWAYS_CHAR (LIBCOMMON_VERSION)
-            << Common_VERSION_MAJOR << ACE_TEXT_ALWAYS_CHAR (".")
-            << Common_VERSION_MINOR << ACE_TEXT_ALWAYS_CHAR (".")
-            << Common_VERSION_MICRO
-            << (ACE_OS::strlen (ACE_TEXT_ALWAYS_CHAR (Common_VERSION_DEVEL)) ? ACE_TEXT_ALWAYS_CHAR ("-") : ACE_TEXT_ALWAYS_CHAR (""))
-            << (ACE_OS::strlen (ACE_TEXT_ALWAYS_CHAR (Common_VERSION_DEVEL)) ? ACE_TEXT_ALWAYS_CHAR (ACE_TEXT_ALWAYS_CHAR (Common_VERSION_DEVEL)) : ACE_TEXT_ALWAYS_CHAR (""))
-            << std::endl
-#endif // HAVE_CONFIG_H
-            ;
-
-  converter.str ("");
-  converter.clear ();
-  // ACE version string...
-  converter << ACE::major_version ();
-  converter << ACE_TEXT_ALWAYS_CHAR (".");
-  converter << ACE::minor_version ();
-  converter << ACE_TEXT_ALWAYS_CHAR (".");
-  converter << ACE::beta_version ();
-
-  // *NOTE*: cannot use ACE_VERSION, as it doesn't contain the (potential) beta
-  // version number... Need this, as the library soname is compared to this
-  // string
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("ACE: ")
-//             << ACE_VERSION
-            << converter.str ()
-            << std::endl;
-}
-
-void
 do_work (unsigned long ambientCapability_in,
          unsigned long boundingCapability_in,
          int secBitKeepCaps_in,
@@ -429,6 +370,8 @@ do_work (unsigned long ambientCapability_in,
     Common_OS_Tools::printCapabilities ();
 }
 
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
+
 int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
@@ -441,9 +384,6 @@ ACE_TMAIN (int argc_in,
 //  ACE_Profile_Timer process_profile;
 //  process_profile.start ();
 
-//  std::string configuration_path =
-//    Common_File_Tools::getWorkingDirectory ();
-
   // step1a set defaults
   unsigned long ambient_capability = 0;
   unsigned long bounding_capability = 0;
@@ -454,16 +394,17 @@ ACE_TMAIN (int argc_in,
   bool print_version_and_exit = false;
 
   // step1b: parse/process/validate configuration
-  if (!do_processArguments (argc_in, argv_in,
-                            ambient_capability,
-                            bounding_capability,
-                            secbit_keep_caps,
-                            log_to_file,
-                            print_capabilities,
-                            trace_information,
-                            print_version_and_exit))
+  if (!do_process_arguments (argc_in, argv_in,
+                             ambient_capability,
+                             bounding_capability,
+                             secbit_keep_caps,
+                             log_to_file,
+                             print_capabilities,
+                             trace_information,
+                             print_version_and_exit))
   {
-    do_printUsage (ACE::basename (argv_in[0]));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     return EXIT_FAILURE;
   } // end IF
 
@@ -483,7 +424,8 @@ ACE_TMAIN (int argc_in,
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid arguments, aborting\n")));
 
-    do_printUsage (ACE::basename (argv_in[0]));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     return EXIT_FAILURE;
   } // end IF
 
@@ -495,13 +437,9 @@ ACE_TMAIN (int argc_in,
 //                               &log_stack_lock);
   std::string log_file_name;
   if (log_to_file)
-  {
-    log_file_name =
-        Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                           ACE::basename (argv_in[0]));
-    ACE_ASSERT (!log_file_name.empty ());
-  } // end IF
-  if (!Common_Log_Tools::initialize (ACE::basename (argv_in[0]),               // program name
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,                            // log file name
                                      false,                                    // log to syslog ?
                                      false,                                    // trace messages ?
@@ -510,6 +448,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Tools::initialize(), aborting\n")));
+
     return EXIT_FAILURE;
   } // end IF
 
@@ -548,7 +487,7 @@ ACE_TMAIN (int argc_in,
   // step1f: handle specific program modes
   if (print_version_and_exit)
   {
-    do_printVersion (ACE::basename (argv_in[0]));
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
 //    Common_Signal_Tools::finalize ((use_reactor ? COMMON_SIGNAL_DISPATCH_REACTOR
 //                                                : COMMON_SIGNAL_DISPATCH_PROACTOR),
@@ -556,6 +495,7 @@ ACE_TMAIN (int argc_in,
 //                                   previous_signal_actions,
 //                                   previous_signal_mask);
     Common_Log_Tools::finalize ();
+
     return EXIT_SUCCESS;
   } // end IF
 
@@ -577,27 +517,23 @@ ACE_TMAIN (int argc_in,
 //    return EXIT_FAILURE;
 //  } // end IF
 
-#if defined (_DEBUG)
   ACE_High_Res_Timer timer;
   timer.start ();
-#endif
   // step2: do actual work
   do_work (ambient_capability,
            bounding_capability,
            secbit_keep_caps,
            print_capabilities);
-#if defined (_DEBUG)
   timer.stop ();
+
   std::string working_time_string;
   ACE_Time_Value working_time;
   timer.elapsed_time (working_time);
   working_time_string =
-      Common_Timer_Tools::periodToString (working_time);
-
+    Common_Timer_Tools::periodToString (working_time);
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("total working time (h:m:s.us): \"%s\"...\n"),
               ACE_TEXT (working_time_string.c_str ())));
-#endif // _DEBUG
 
 //  process_profile.stop ();
 //  ACE_Profile_Timer::ACE_Elapsed_Time elapsed_time;

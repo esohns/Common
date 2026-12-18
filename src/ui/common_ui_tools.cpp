@@ -1004,6 +1004,7 @@ Common_UI_Tools::getDisplays ()
   XRROutputInfo* output_info_p = NULL;
   XRRMonitorInfo* monitor_info_p = NULL, *monitor_info_2 = NULL;
   XRRScreenResources* screen_resources_p = NULL;
+  char* name_p = NULL;
   if (unlikely (!display_p))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -1037,9 +1038,12 @@ Common_UI_Tools::getDisplays ()
        i < monitor_count_i;
        ++i)
   {
+    ACE_ASSERT (!name_p);
+    name_p = XGetAtomName (display_p, monitor_info_2->name);
+    ACE_ASSERT (name_p);
     // ACE_DEBUG ((LM_DEBUG,
     //             ACE_TEXT ("found monitor: \"%s\"\n"),
-    //             ACE_TEXT (XGetAtomName (display_p, monitor_info_2->name))));
+    //             ACE_TEXT (name_p)));
     ACE_ASSERT (monitor_info_2->noutput == 1);
 
     output_info_p = XRRGetOutputInfo (display_p,
@@ -1049,12 +1053,16 @@ Common_UI_Tools::getDisplays ()
     ACE_ASSERT (output_info_p->connection == RR_Connected);
     display_device_s.description = output_info_p->name;
     XRRFreeOutputInfo (output_info_p); output_info_p = NULL;
-    display_device_s.device = XGetAtomName (display_p, monitor_info_2->name);
+
+    display_device_s.device = name_p;
+    XFree (name_p); name_p = NULL;
+
     display_device_s.primary = (monitor_info_2->primary == 1);
     display_device_s.clippingArea.x = monitor_info_2->x;
     display_device_s.clippingArea.y = monitor_info_2->y;
     display_device_s.clippingArea.width = monitor_info_2->width;
     display_device_s.clippingArea.height = monitor_info_2->height;
+
     result.push_back (display_device_s);
 
     monitor_info_2++;
@@ -2260,11 +2268,15 @@ Common_UI_Tools::getConsoleSize ()
   ACE_OS::memset (&resolution_s, 0, sizeof (Common_UI_Resolution_t));
 
   struct winsize window_size_s;
-  if (ACE_OS::ioctl (STDOUT_FILENO, TIOCGWINSZ, &window_size_s) == -1 ||
-      window_size_s.ws_col == 0 || window_size_s.ws_row == 0)
+  ACE_OS::memset (&window_size_s, 0, sizeof (struct winsize));
+  int result = ACE_OS::ioctl (STDOUT_FILENO,
+                              TIOCGWINSZ,
+                              &window_size_s);
+  if (unlikely (result == -1 ||
+                window_size_s.ws_col == 0 || window_size_s.ws_row == 0))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to get terminal window size: \"%m\", returning\n")));
+                ACE_TEXT ("failed to get terminal window size: \"%m\", aborting\n")));
     return resolution_s;
   } // end IF
   resolution_s.width = window_size_s.ws_col;
@@ -2278,8 +2290,20 @@ Common_UI_Tools::setConsoleFontSize (int factor_in)
 {
   COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::setConsoleFontSize"));
 
-  std::string commandline_string = ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_XDOTOOL);
-  commandline_string += ACE_TEXT_ALWAYS_CHAR(" key ");
+  // sanity check(s)
+  ACE_ASSERT (factor_in);
+  std::string commandline_string;
+  if (!Common_OS_Tools::isInstalled (ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_XDOTOOL),
+                                     commandline_string))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("executable (was: \"%s\") is not installed, aborting\n"),
+                ACE_TEXT (COMMON_COMMAND_XDOTOOL)));
+    return false;
+  } // end IF
+  ACE_ASSERT (Common_File_Tools::exists (commandline_string) && Common_File_Tools::isExecutable (commandline_string));
+
+  commandline_string += ACE_TEXT_ALWAYS_CHAR (" key");
   for (int i = 0;
        i < std::abs (factor_in);
        ++i)
@@ -2301,23 +2325,39 @@ Common_UI_Tools::setConsoleSize (int width_in,
 {
   COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::setConsoleSize"));
 
-  std::string commandline_string = ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_RESIZE);
-  COMMON_COMMAND_ADD_SWITCH (commandline_string, COMMON_COMMAND_SWITCH_RESIZE_SUN_SET);
-  commandline_string += ACE_TEXT_ALWAYS_CHAR (" ");
-  std::ostringstream converter;
-  converter << height_in;
-  commandline_string += converter.str ();
-  commandline_string += ACE_TEXT_ALWAYS_CHAR (" ");
-  converter.str (ACE_TEXT_ALWAYS_CHAR (""));
-  converter.clear ();
-  converter << width_in;
-  commandline_string += converter.str ();
-  int exit_status = -1;
-  std::string stdout_string;
+  struct winsize window_size_s;
+  ACE_OS::memset (&window_size_s, 0, sizeof (struct winsize));
+  window_size_s.ws_col = width_in;
+  window_size_s.ws_row = height_in;
+  int result = ACE_OS::ioctl (STDOUT_FILENO,
+                              TIOCSWINSZ,
+                              &window_size_s);
+  if (unlikely (result == -1))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to set terminal window size (was: %dx%d): \"%m\", aborting\n"),
+                width_in, height_in));
+    return false;
+  } // end IF
 
-  return Common_Process_Tools::command (commandline_string,
-                                        exit_status,
-                                        stdout_string,
-                                        false);
+  return true;
+  // std::string commandline_string = ACE_TEXT_ALWAYS_CHAR (COMMON_COMMAND_RESIZE);
+  // COMMON_COMMAND_ADD_SWITCH (commandline_string, COMMON_COMMAND_SWITCH_RESIZE_SUN_SET);
+  // commandline_string += ACE_TEXT_ALWAYS_CHAR (" ");
+  // std::ostringstream converter;
+  // converter << height_in;
+  // commandline_string += converter.str ();
+  // commandline_string += ACE_TEXT_ALWAYS_CHAR (" ");
+  // converter.str (ACE_TEXT_ALWAYS_CHAR (""));
+  // converter.clear ();
+  // converter << width_in;
+  // commandline_string += converter.str ();
+  // int exit_status = -1;
+  // std::string stdout_string;
+
+  // return Common_Process_Tools::command (commandline_string,
+  //                                       exit_status,
+  //                                       stdout_string,
+  //                                       false);
 }
 #endif // ACE_WIN32 || ACE_WIN64

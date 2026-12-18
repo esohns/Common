@@ -88,8 +88,10 @@ Common_UI_Curses_Tools::init_colorpairs ()
       result = init_pair (colorpair,
                           Common_UI_Curses_Tools::curs_color (fg),
                           Common_UI_Curses_Tools::curs_color (bg));
-      ACE_ASSERT (result == 0/*OK*/);
-      ACE_UNUSED_ARG (result);
+      if (unlikely (result == ERR))
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to init_pair(%d,%d,%d), continuing\n"),
+                    colorpair, fg, bg));
     } // end FOR
 }
 
