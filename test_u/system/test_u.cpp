@@ -55,9 +55,9 @@ enum Test_U_ModeType
 #define TEST_U_DEFAULT_COMMAND "sox -h"
 
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -83,14 +83,14 @@ do_printUsage (const std::string& programName_in)
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR* argv_in[], // cannot be const...
-                     enum Test_U_ModeType& mode_out,
-                     std::string& command_out,
-                     bool& logToFile_out,
-                     bool& traceInformation_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR* argv_in[], // cannot be const...
+                      enum Test_U_ModeType& mode_out,
+                      std::string& command_out,
+                      bool& logToFile_out,
+                      bool& traceInformation_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
   mode_out = TEST_U_MODE_DEFAULT;
@@ -242,22 +242,22 @@ ACE_TMAIN (int argc_in,
   ACE_High_Res_Timer timer;
   ACE_Time_Value working_time;
 
-  if (!do_processArguments (argc_in,
-                            argv_in,
-                            mode_type_e,
-                            command_line_string,
-                            log_to_file,
-                            trace_information_b))
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             mode_type_e,
+                             command_line_string,
+                             log_to_file,
+                             trace_information_b))
   {
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-    goto error;
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
   } // end IF
 
   // step1d: initialize logging and/or tracing
   if (log_to_file)
-    log_file_name =
-      Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                        ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,                                     // log file name
                                      false,                                             // log to syslog ?
@@ -267,7 +267,8 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
-    goto error;
+
+    goto clean;
   } // end IF
 
   timer.start ();
@@ -284,7 +285,7 @@ ACE_TMAIN (int argc_in,
 
   result = EXIT_SUCCESS;
 
-error:
+clean:
   Common_Log_Tools::finalize ();
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)

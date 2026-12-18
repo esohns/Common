@@ -288,6 +288,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -368,6 +369,8 @@ ACE_TMAIN (int argc_in,
 
 clean:
   Common_Log_Tools::finalize ();
+  Common_Tools::finalize ();
+
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   result_2 = ACE::fini ();

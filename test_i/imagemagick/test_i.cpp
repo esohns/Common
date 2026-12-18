@@ -289,14 +289,16 @@ ACE_TMAIN (int argc_in,
                              trace_information))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (!Common_File_Tools::isReadable (source_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
+
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -310,6 +312,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 

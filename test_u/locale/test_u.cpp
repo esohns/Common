@@ -1,3 +1,4 @@
+#include "stdafx.h"
 
 #include <iostream>
 #include <locale>
@@ -6,11 +7,16 @@
 #include "ace/Log_Msg.h"
 
 #include "common_defines.h"
+#include "common_macros.h"
 #include "common_os_tools.h"
 
+#undef main // *NOTE*: avoid dependency on ACE
 int
-main (int argc, char *argv[])
+main (int argc,
+      char *argv[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   // *NOTE*: the default locale is the 'C' locale (as in:
   //         'std::setlocale(LC_ALL, "C")')
   //         --> replace with (C++-)US-ASCII
@@ -35,7 +41,7 @@ main (int argc, char *argv[])
 
   ////////////////////////////////////////
 
-  std::string test_string ("Ù");
+  std::string test_string (ACE_TEXT_ALWAYS_CHAR ("Ù"));
   for (std::string::const_iterator iterator = test_string.begin ();
        iterator != test_string.end ();
        ++iterator)

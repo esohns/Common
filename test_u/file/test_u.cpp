@@ -115,9 +115,9 @@ enum Test_U_Common_File_ModeType
 };
 
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -144,13 +144,13 @@ do_printUsage (const std::string& programName_in)
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR* argv_in[], // cannot be const...
-                     enum Test_U_Common_File_ModeType& mode_out,
-                     std::string& filePath_out,
-                     bool& traceInformation_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR* argv_in[], // cannot be const...
+                      enum Test_U_Common_File_ModeType& mode_out,
+                      std::string& filePath_out,
+                      bool& traceInformation_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
   mode_out = TEST_U_COMMON_FILE_MODE_PATH;
@@ -474,6 +474,8 @@ ACE_TMAIN (int argc_in,
 {
   COMMON_TRACE (ACE_TEXT ("::main"));
 
+  int result = EXIT_FAILURE;
+
   // step0: initialize
   // *PORTABILITY*: on Windows, initialize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -482,11 +484,14 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::init(): \"%m\", aborting\n")));
+
     return EXIT_FAILURE;
   } // end IF
 #endif // ACE_WIN32 || ACE_WIN64
 //  ACE_Profile_Timer process_profile;
 //  process_profile.start ();
+  ACE_High_Res_Timer timer;
+  ACE_Time_Value working_time;
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   Common_Tools::initialize (false,  // COM ?
@@ -500,25 +505,37 @@ ACE_TMAIN (int argc_in,
   std::string file_path_string;
   bool trace_information_b = false;
 
-  if (!do_processArguments (argc_in,
-                            argv_in,
-                            mode_type_e,
-                            file_path_string,
-                            trace_information_b))
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             mode_type_e,
+                             file_path_string,
+                             trace_information_b))
   {
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-    return EXIT_FAILURE;
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
   } // end IF
-  if (file_path_string.empty ())
+  if (file_path_string.empty () ||
+      (((mode_type_e == TEST_U_COMMON_FILE_MODE_SIZE) ||
+        (mode_type_e == TEST_U_COMMON_FILE_MODE_WATCH)) &&
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+       !Common_File_Tools::canRead (file_path_string, ACE_TEXT_ALWAYS_CHAR ("")))
+#else
+       !Common_File_Tools::canRead (file_path_string, static_cast<uid_t> (-1)))
+#endif // ACE_WIN32 || ACE_WIN64
+     )
   {
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-    return EXIT_FAILURE;
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("invalid arguments, aborting\n")));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
   } // end IF
 
   // step1d: initialize logging and/or tracing
-  std::string log_file_name;
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
-                                     log_file_name,              // log file name
+                                     ACE_TEXT_ALWAYS_CHAR (""),  // log file name
                                      false,                      // log to syslog ?
                                      false,                      // trace messages ?
                                      trace_information_b,        // debug messages ?
@@ -526,37 +543,33 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
-    return EXIT_FAILURE;
+
+    goto clean;
   } // end IF
 
-  if (((mode_type_e == TEST_U_COMMON_FILE_MODE_SIZE) ||
-       (mode_type_e == TEST_U_COMMON_FILE_MODE_WATCH)) &&
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-      !Common_File_Tools::canRead (file_path_string, ACE_TEXT_ALWAYS_CHAR ("")))
-#else
-      !Common_File_Tools::canRead (file_path_string, static_cast<uid_t> (-1)))
-#endif // ACE_WIN32 || ACE_WIN64
-  {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("invalid arguments (was: \"%s\"), aborting\n"),
-                ACE_TEXT (Common_Process_Tools::toString (argc_in, argv_in).c_str ())));
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-    return EXIT_FAILURE;
-  } // end IF
-
-  ACE_High_Res_Timer timer;
   timer.start ();
   do_work (mode_type_e,
            file_path_string);
   timer.stop ();
 
-  ACE_Time_Value working_time;
   timer.elapsed_time (working_time);
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("total working time (h:m:s.us): \"%s\"...\n"),
               ACE_TEXT (Common_Timer_Tools::periodToString (working_time).c_str ())));
 
-  Common_Log_Tools::finalize ();
+  result = EXIT_SUCCESS;
 
-  return EXIT_SUCCESS;
+clean:
+  Common_Log_Tools::finalize ();
+  Common_Tools::finalize ();
+
+  // *PORTABILITY*: on Windows, finalize ACE
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
+#endif // ACE_WIN32 || ACE_WIN64
+
+  return result;
 }

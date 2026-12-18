@@ -79,7 +79,7 @@ do_print_usage (const std::string& programName_in)
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m       : program mode [")
-            << 0
+            << TEST_I_MODE_IMAGE
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-t       : trace information [")
@@ -442,8 +442,8 @@ clean:
   Common_Log_Tools::finalize ();
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

@@ -80,6 +80,8 @@ on_activate_cb (GApplication* self,
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -118,6 +120,8 @@ do_process_arguments (int argc_in,
                       bool& traceInformation_out,
                       std::string& UIDefinitionFilePath_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   std::string module_name =
     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY);
   module_name += ACE_DIRECTORY_SEPARATOR_STR;
@@ -197,6 +201,8 @@ do_work (int argc_in,
          ACE_TCHAR* argv_in[],
          const std::string& UIDefinitionFilePath_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
   Common_UI_GTK_Configuration_t gtk_configuration;
   struct Common_UI_GTK_CBData ui_cb_data;
   Common_UI_GtkBuilderDefinition_t gtk_ui_definition;
@@ -272,6 +278,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize
@@ -294,7 +302,6 @@ ACE_TMAIN (int argc_in,
 #else
   Common_Tools::initialize (false); // RNG ?
 #endif // ACE_WIN32 || ACE_WIN64
-
   Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
 
   ACE_High_Res_Timer timer;
@@ -323,15 +330,17 @@ ACE_TMAIN (int argc_in,
                              trace_information,
                              ui_definition_file_path))
   {
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (!Common_File_Tools::isReadable (ui_definition_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -345,6 +354,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -417,8 +427,8 @@ clean:
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

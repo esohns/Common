@@ -106,6 +106,8 @@ enum Test_I_ModeType
 void
 do_print_usage (const std::string& programName_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
@@ -117,7 +119,7 @@ do_print_usage (const std::string& programName_in)
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m           : program mode [")
-            << 0
+            << TEST_I_MODE_FONT_SIZE
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-t           : trace information [")
@@ -132,6 +134,8 @@ do_process_arguments (int argc_in,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
   // initialize results
   mode_out = TEST_I_MODE_FONT_SIZE;
   traceInformation_out = false;
@@ -203,6 +207,8 @@ do_work (int argc_in,
          ACE_TCHAR* argv_in[],
          enum Test_I_ModeType mode_in)
 {
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
@@ -246,11 +252,14 @@ do_work (int argc_in,
 //      ACE_Time_Value sleep_interval (0, 8000 * 2);
 //#endif // ACE_WIN32 || ACE_WIN64
 
-      A = static_cast<float> (Common_Tools::getRandomNumber (0.0, 2.0 * M_PI));
-      B = static_cast<float> (Common_Tools::getRandomNumber (0.0, 2.0 * M_PI));
-      C = static_cast<float> (Common_Tools::getRandomNumber (0.0, 2.0 * M_PI));
+      A =
+        Common_Tools::getRandomNumber (0.0f, 2.0f * static_cast<float> (M_PI));
+      B =
+        Common_Tools::getRandomNumber (0.0f, 2.0f * static_cast<float> (M_PI));
+      C =
+        Common_Tools::getRandomNumber (0.0f, 2.0f * static_cast<float> (M_PI));
 
-      ACE_OS::printf ("\x1b[2J");
+      ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\x1b[2J"));
       while (1)
       {
         ACE_OS::memset (buffer, backgroundASCIICode, width * height * sizeof (char));
@@ -298,7 +307,7 @@ do_work (int argc_in,
             calculateForSurface (cubeX, cubeWidth, cubeY, '+');
           } // end FOR
 
-        ACE_OS::printf ("\x1b[H");
+        ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\x1b[H"));
         for (int k = 0; k < width * height; k++)
           ::putchar (k % width ? buffer[k] : 10);
 
@@ -331,6 +340,8 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize
@@ -371,15 +382,17 @@ ACE_TMAIN (int argc_in,
                              mode_type_e,
                              trace_information))
   {
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (mode_type_e >= TEST_I_MODE_MAX)
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -393,6 +406,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -422,7 +436,7 @@ ACE_TMAIN (int argc_in,
                 ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
     goto clean;
   } // end IF
-  ACE_OS::memset (&elapsed_rusage, 0, sizeof (elapsed_rusage));
+  ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));
   process_profile.elapsed_rusage (elapsed_rusage);
   user_time.set (elapsed_rusage.ru_utime);
   system_time.set (elapsed_rusage.ru_stime);
@@ -465,8 +479,8 @@ clean:
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

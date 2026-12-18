@@ -12,6 +12,8 @@
 
 #include "wx/wx.h"
 
+#include "common_macros.h"
+
 #include "common_ui_wxwidgets_defines.h"
 #include "common_ui_wxwidgets_tools.h"
 
@@ -22,6 +24,7 @@
 extern const char toplevel_widget_classname_string_[] =
   ACE_TEXT_ALWAYS_CHAR ("wxID_DIALOG_MAIN");
 
+#undef main // *NOTE*: avoid dependency on ACE
 int
 main (int argc,
       char** argv)

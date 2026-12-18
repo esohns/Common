@@ -6,12 +6,17 @@
 #include "ace/OS.h"
 #include "ace/OS_main.h"
 
+#include "common_macros.h"
+
 #include "common_math_tools.h"
 
+#undef main // *NOTE*: avoid dependency on ACE
 int
 main (int argc,
       char* argv[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   std::string test_string ("this is a test !");
 
   std::string base64_encoded =

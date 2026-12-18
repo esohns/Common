@@ -232,9 +232,9 @@ enum Test_U_ModeType
 };
 
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -260,15 +260,16 @@ do_printUsage (const std::string& programName_in)
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR* argv_in[], // cannot be const...
-                     bool& logToFile_out,
-                     enum Test_U_ModeType& mode_out,
-                     bool& traceInformation_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR* argv_in[], // cannot be const...
+                      bool& logToFile_out,
+                      enum Test_U_ModeType& mode_out,
+                      bool& traceInformation_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
+  logToFile_out = false;
   mode_out = TEST_U_MODE_DEFAULT;
   traceInformation_out = false;
 
@@ -339,10 +340,10 @@ do_processArguments (int argc_in,
 }
 
 void
-do_initializeSignals (ACE_Sig_Set& signals_out,
-                      ACE_Sig_Set& ignoredSignals_out)
+do_initialize_signals (ACE_Sig_Set& signals_out,
+                       ACE_Sig_Set& ignoredSignals_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_initializeSignals"));
+  COMMON_TRACE (ACE_TEXT ("::do_initialize_signals"));
 
   int result = -1;
 
@@ -551,6 +552,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::init(): \"%m\", aborting\n")));
+
     return EXIT_FAILURE;
   } // end IF
 #endif // ACE_WIN32 || ACE_WIN64
@@ -567,21 +569,21 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value working_time;
   ACE_Sig_Set signals, ignored_signals;
 
-  if (!do_processArguments (argc_in,
-                            argv_in,
-                            log_to_file,
-                            mode_type_e,
-                            trace_information_b))
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             log_to_file,
+                             mode_type_e,
+                             trace_information_b))
   {
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0])));
-    goto error;
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
   } // end IF
 
   // step1d: initialize logging and/or tracing
   if (log_to_file)
-    log_file_name =
-      Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                        Common_File_Tools::executable);
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      Common_File_Tools::executable);
   if (!Common_Log_Tools::initialize (Common_File_Tools::executable, // program name
                                      log_file_name,                 // log file name
                                      false,                         // log to syslog ?
@@ -591,11 +593,12 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initializeLogging(), aborting\n")));
-    goto error;
+
+    goto clean;
   } // end IF
 
-  do_initializeSignals (signals,
-                        ignored_signals);
+  do_initialize_signals (signals,
+                         ignored_signals);
 
   timer.start ();
   do_work (mode_type_e,
@@ -612,8 +615,9 @@ ACE_TMAIN (int argc_in,
 
   result = EXIT_SUCCESS;
 
-error:
+clean:
   Common_Log_Tools::finalize ();
+
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   result_2 = ACE::fini ();
   if (result_2 == -1)

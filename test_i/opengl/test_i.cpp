@@ -136,7 +136,6 @@ do_process_arguments (int argc_in,
   textureFilePath_out = path_root;
   textureFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   textureFilePath_out += ACE_TEXT_ALWAYS_CHAR (TEST_I_OPENGL_TEXTURE_FILENAME);
-
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
@@ -492,15 +491,17 @@ ACE_TMAIN (int argc_in,
                              texture_file_path,
                              trace_information))
   {
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (!Common_File_Tools::isReadable (texture_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
-    do_print_usage (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -515,6 +516,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -587,8 +589,8 @@ clean:
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

@@ -2,6 +2,8 @@
 
 #include "QApplication"
 
+#include "common_macros.h"
+
 #include "mainwindow.h"
 
 #undef main // *NOTE*: avoid dependency on ACE

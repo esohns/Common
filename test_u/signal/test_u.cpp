@@ -56,7 +56,9 @@ class Test_U_SignalHandler
   typedef Common_SignalHandler_T<struct Test_U_SignalHandlerConfiguration> inherited;
 
  public:
-  Test_U_SignalHandler () : inherited (this) {}
+  Test_U_SignalHandler ()
+   : inherited (this)
+  {}
   inline virtual ~Test_U_SignalHandler () {}
 
   // implement Common_ISignal
@@ -133,9 +135,9 @@ enum Test_U_Common_Signal_ModeType
 };
 
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -157,12 +159,12 @@ do_printUsage (const std::string& programName_in)
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR* argv_in[], // cannot be const...
-                     enum Test_U_Common_Signal_ModeType& mode_out,
-                     bool& traceInformation_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR* argv_in[], // cannot be const...
+                      enum Test_U_Common_Signal_ModeType& mode_out,
+                      bool& traceInformation_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
   mode_out = TEST_U_COMMON_SIGNAL_MODE_DEFAULT;
@@ -230,10 +232,10 @@ do_processArguments (int argc_in,
 }
 
 void
-do_initializeSignals (ACE_Sig_Set& signals_out,
-                      ACE_Sig_Set& ignoredSignals_out)
+do_initialize_signals (ACE_Sig_Set& signals_out,
+                       ACE_Sig_Set& ignoredSignals_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_initializeSignals"));
+  COMMON_TRACE (ACE_TEXT ("::do_initialize_signals"));
 
   int result = -1;
 
@@ -493,23 +495,23 @@ ACE_TMAIN (int argc_in,
   enum Test_U_Common_Signal_ModeType mode_type_e =
     TEST_U_COMMON_SIGNAL_MODE_DEFAULT;
   bool trace_information_b = false;
-  std::string log_file_name;
   ACE_High_Res_Timer timer;
   ACE_Time_Value working_time;
   ACE_Sig_Set signals, ignored_signals;
 
-  if (!do_processArguments (argc_in,
-                            argv_in,
-                            mode_type_e,
-                            trace_information_b))
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             mode_type_e,
+                             trace_information_b))
   {
-    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-    goto error;
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
   } // end IF
 
   // step1d: initialize logging and/or tracing
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
-                                     log_file_name,                                     // log file name
+                                     ACE_TEXT_ALWAYS_CHAR (""),                         // log file name
                                      false,                                             // log to syslog ?
                                      false,                                             // trace messages ?
                                      trace_information_b,                               // debug messages ?
@@ -517,11 +519,12 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
-    goto error;
+
+    goto clean;
   } // end IF
 
-  do_initializeSignals (signals,
-                        ignored_signals);
+  do_initialize_signals (signals,
+                         ignored_signals);
 
   timer.start ();
   do_work (mode_type_e,
@@ -536,7 +539,7 @@ ACE_TMAIN (int argc_in,
 
   result = EXIT_SUCCESS;
 
-error:
+clean:
   Common_Log_Tools::finalize ();
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)

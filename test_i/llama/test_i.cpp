@@ -47,8 +47,10 @@ do_print_usage (const std::string& programName_in)
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
-  std::string path_root =
-    Common_File_Tools::getWorkingDirectory ();
+  //std::string path_root =
+  //  Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                    false);
 
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
@@ -100,8 +102,10 @@ do_process_arguments (int argc_in,
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
-  std::string path_root =
-    Common_File_Tools::getWorkingDirectory ();
+  //std::string path_root =
+  //  Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                    false);
 
   // initialize results
   contextSize_out = LLAMACPP_CONTEXT_SIZE_DEFAULT;
@@ -286,7 +290,8 @@ do_work (int argc_in,
         } // end IF
 
         // prepare a batch for the prompt
-        llama_batch batch = llama_batch_get_one (prompt_tokens.data (), static_cast<int32_t> (prompt_tokens.size ()));
+        llama_batch batch =
+          llama_batch_get_one (prompt_tokens.data (), static_cast<int32_t> (prompt_tokens.size ()));
         llama_token new_token_id;
         while (true)
         {
@@ -295,7 +300,7 @@ do_work (int argc_in,
           int n_ctx_used = llama_memory_seq_pos_max (llama_get_memory (ctx), 0) + 1;
           if (n_ctx_used + batch.n_tokens > n_ctx)
           {
-            printf ("\033[0m\n");
+            ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\033[0m\n"));
             ACE_DEBUG ((LM_ERROR,
                         ACE_TEXT ("context size exceeded (was: %d, is: %d), returning\n"),
                         n_ctx_used + batch.n_tokens,
@@ -332,12 +337,12 @@ do_work (int argc_in,
             return response;
           } // end IF
           std::string piece(buf, n);
-          printf ("%s", piece.c_str ());
-          fflush (stdout);
+          ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("%s"), piece.c_str ());
+          ACE_OS::fflush (stdout);
           response += piece;
 
           // prepare the next batch with the sampled token
-          batch = llama_batch_get_one(&new_token_id, 1);
+          batch = llama_batch_get_one (&new_token_id, 1);
         } // end WHILE
 
         return response;
@@ -349,7 +354,7 @@ do_work (int argc_in,
       while (true)
       {
         // get user input
-        printf ("\033[32m> \033[0m");
+        ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\033[32m> \033[0m"));
         std::string user;
         std::getline (std::cin, user);
         if (user.empty ())
@@ -358,7 +363,7 @@ do_work (int argc_in,
         const char * tmpl = llama_model_chat_template (model, NULL);
 
         // add the user input to the message list and format it
-        messages.push_back ({"user", ACE_OS::strdup (user.c_str ())});
+        messages.push_back ({ACE_TEXT_ALWAYS_CHAR ("user"), ACE_OS::strdup (user.c_str ())});
         int new_len =
           llama_chat_apply_template (tmpl, messages.data (), messages.size (), true, formatted.data (), static_cast<int32_t> (formatted.size ()));
         if (new_len > (int)formatted.size ())
@@ -379,13 +384,14 @@ do_work (int argc_in,
         std::string prompt(formatted.begin () + prev_len, formatted.begin () + new_len);
 
         // generate a response
-        printf ("\033[33m");
+        ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\033[33m"));
         std::string response = generate (prompt);
-        printf ("\n\033[0m");
+        ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\n\033[0m"));
 
         // add the response to the messages
         messages.push_back ({"assistant", ACE_OS::strdup (response.c_str ())});
-        prev_len = llama_chat_apply_template (tmpl, messages.data (), messages.size (), false, nullptr, 0);
+        prev_len =
+          llama_chat_apply_template (tmpl, messages.data (), messages.size (), false, nullptr, 0);
         if (prev_len < 0)
         {
           ACE_DEBUG ((LM_ERROR,
@@ -397,7 +403,7 @@ do_work (int argc_in,
 
       // free resources
       for (struct llama_chat_message& msg: messages)
-        free (const_cast<char*> (msg.content));
+        ACE_OS::free (const_cast<char*> (msg.content));
 
       break;
     }
@@ -476,14 +482,16 @@ ACE_TMAIN (int argc_in,
                              trace_information))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
-
   if (!Common_File_Tools::isReadable (model_file_string))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s), aborting\n")));
+
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     goto clean;
   } // end IF
 
@@ -500,6 +508,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     goto clean;
   } // end IF
 
@@ -574,8 +583,8 @@ clean:
   Common_Log_Tools::finalize ();
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  result = ACE::fini ();
-  if (result == -1)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64

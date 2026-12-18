@@ -1,9 +1,12 @@
+#include "stdafx.h"
 
 #include <iostream>
 #include <regex>
 #include <string>
 
 #include "ace/Assert.h"
+
+#include "common_macros.h"
 
 bool
 regex_test_1 ()
@@ -88,9 +91,13 @@ bool regex_test_4 ()
   return true;
 }
 
+#undef main // *NOTE*: avoid dependency on ACE
 int
-main (int argc, char *argv[])
+main (int argc,
+      char *argv[])
 {
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
   if (!regex_test_1 ())
   {
     std::cout << "test 1 failed!\n";
