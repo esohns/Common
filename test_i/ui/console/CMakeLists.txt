@@ -53,8 +53,6 @@ endif (WIN32)
 
 ################ launchers ###############
 
-set (ARGS "-t")
-
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
 elseif (WIN32)
@@ -62,6 +60,8 @@ elseif (WIN32)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
 endif ()
+set (ARGS "-t")
+set (ARGS "${ARGS} -m 2")
 create_target_launcher (${EXECUTABLE}
                         COMMAND ${COMMAND}
                         ARGS ${ARGS}

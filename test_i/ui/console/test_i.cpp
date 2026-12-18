@@ -1,9 +1,9 @@
 #include "stdafx.h"
 
-#include "unistd.h"
-
 #include <iostream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "ace/ACE.h"
 #include "ace/Get_Opt.h"
@@ -18,9 +18,8 @@
 #endif // HAVE_CONFIG_H
 
 #include "common_file_tools.h"
+#include "common_macros.h"
 #include "common_tools.h"
-
-#include "common_error_tools.h"
 
 #include "common_log_tools.h"
 
@@ -35,12 +34,12 @@
 #define WIDTH 160
 #define HEIGHT 32
 float A, B, C;
-float cubeWidth = 20;
+float cubeWidth;
 int width = WIDTH, height = HEIGHT;
-float zBuffer[WIDTH * HEIGHT];
-char buffer[WIDTH * HEIGHT];
+std::vector<float> zBuffer;
+std::vector<char> buffer;
 int backgroundASCIICode = ' ';
-int distanceFromCam = 100;
+float distanceFromCam = 100.0f;
 float horizontalOffset;
 float K1 = 40.0f;
 float incrementSpeed = 0.6f;
@@ -69,8 +68,6 @@ calculateZ (float i, float j, float k)
 void
 calculateForSurface (float cubeX, float cubeY, float cubeZ, int ch)
 {
-  static int size = width * height;
-
   float x = calculateX (cubeX, cubeY, cubeZ);
   float y = calculateY (cubeX, cubeY, cubeZ);
   float z = calculateZ (cubeX, cubeY, cubeZ) + distanceFromCam;
@@ -81,13 +78,11 @@ calculateForSurface (float cubeX, float cubeY, float cubeZ, int ch)
   int yp = (int)(height / 2.0f + K1 * ooz * y);
 
   int idx = xp + yp * width;
-  if (idx >= 0 && idx < size)
+  ACE_ASSERT (idx >= 0 && idx < width * height);
+  if (ooz > zBuffer[idx])
   {
-    if (ooz > zBuffer[idx])
-    {
-      zBuffer[idx] = ooz;
-      buffer[idx] = ch;
-    } // end IF
+    zBuffer[idx] = ooz;
+    buffer[idx] = ch;
   } // end IF
 }
 
@@ -209,11 +204,6 @@ do_work (int argc_in,
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-  HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
-  ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
-#endif // ACE_WIN32 || ACE_WIN64
-
   switch (mode_in)
   {
     case TEST_I_MODE_FONT_SIZE:
@@ -248,9 +238,28 @@ do_work (int argc_in,
     }
     case TEST_I_MODE_CUBE:
     {
-//#if defined (ACE_WIN32) || defined (ACE_WIN64)
-//      ACE_Time_Value sleep_interval (0, 8000 * 2);
-//#endif // ACE_WIN32 || ACE_WIN64
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+      struct _COORD coord_s;
+      coord_s.X = WIDTH;
+      coord_s.Y = HEIGHT;
+      bool resize_succeeded = Common_UI_Tools::setConsoleSize (coord_s);
+#else
+      bool resize_succeeded = Common_UI_Tools::setConsoleSize (WIDTH, HEIGHT);
+#endif // ACE_WIN32 || ACE_WIN64
+      if (!resize_succeeded)
+        ACE_DEBUG ((LM_WARNING,
+                    ACE_TEXT ("failed to resize terminal; rendering at its current size\n")));
+
+      Common_UI_Resolution_t resolution_s = Common_UI_Tools::getConsoleSize ();
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+      ACE_ASSERT (resolution_s.cx > 0 && resolution_s.cy > 0);
+      buffer.resize (static_cast<size_t> (resolution_s.cx * resolution_s.cy), backgroundASCIICode);
+      zBuffer.resize (static_cast<size_t> (resolution_s.cx * resolution_s.cy));
+#else
+      ACE_ASSERT (resolution_s.width > 0 && resolution_s.height > 0);
+      buffer.resize (static_cast<size_t> (resolution_s.width * resolution_s.height), backgroundASCIICode);
+      zBuffer.resize (static_cast<size_t> (resolution_s.width * resolution_s.height));
+#endif // ACE_WIN32 || ACE_WIN64
 
       A =
         Common_Tools::getRandomNumber (0.0f, 2.0f * static_cast<float> (M_PI));
@@ -260,13 +269,37 @@ do_work (int argc_in,
         Common_Tools::getRandomNumber (0.0f, 2.0f * static_cast<float> (M_PI));
 
       ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\x1b[2J"));
-      while (1)
+      while (true)
       {
-        ACE_OS::memset (buffer, backgroundASCIICode, width * height * sizeof (char));
-        ACE_OS::memset (zBuffer, 0, width * height * sizeof (float));
+        resolution_s = Common_UI_Tools::getConsoleSize ();
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+        if (!resolution_s.cx || !resolution_s.cy)
+#else
+        if (!resolution_s.width || !resolution_s.height)
+#endif // ACE_WIN32 || ACE_WIN64
+        {
+          ACE_OS::sleep (ACE_Time_Value (0, 50000));
+          continue;
+        } // end IF
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+        if (resolution_s.cx != width || resolution_s.cy != height)
+        {
+          width = resolution_s.cx;
+          height = resolution_s.cy;
+#else
+        if (resolution_s.width != width || resolution_s.height != height)
+        {
+          width = resolution_s.width;
+          height = resolution_s.height;
+#endif // ACE_WIN32 || ACE_WIN64
+          buffer.resize (static_cast<size_t> (width * height));
+          zBuffer.resize (static_cast<size_t> (width * height));
+        } // end IF
+        std::fill (buffer.begin (), buffer.end (), backgroundASCIICode);
+        std::fill (zBuffer.begin (), zBuffer.end (), 0.0f);
 
         // first cube
-        cubeWidth = 20;
+        cubeWidth = 20.0f;
         horizontalOffset = -2.0f * cubeWidth;
         for (float cubeX = -cubeWidth; cubeX < cubeWidth; cubeX += incrementSpeed)
           for (float cubeY = -cubeWidth; cubeY < cubeWidth; cubeY += incrementSpeed)
@@ -280,7 +313,7 @@ do_work (int argc_in,
           } // end FOR
 
         // second cube
-        cubeWidth = 10;
+        cubeWidth = 10.0f;
         horizontalOffset = 1.0f * cubeWidth;
         for (float cubeX = -cubeWidth; cubeX < cubeWidth; cubeX += incrementSpeed)
           for (float cubeY = -cubeWidth; cubeY < cubeWidth; cubeY += incrementSpeed)
@@ -294,7 +327,7 @@ do_work (int argc_in,
           } // end FOR
   
         // third cube
-        cubeWidth = 5;
+        cubeWidth = 5.0f;
         horizontalOffset = 8.0f * cubeWidth;
         for (float cubeX = -cubeWidth; cubeX < cubeWidth; cubeX += incrementSpeed)
           for (float cubeY = -cubeWidth; cubeY < cubeWidth; cubeY += incrementSpeed)
@@ -309,16 +342,11 @@ do_work (int argc_in,
 
         ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\x1b[H"));
         for (int k = 0; k < width * height; k++)
-          ::putchar (k % width ? buffer[k] : 10);
+          ::putchar ((!k || k % width) ? buffer[k] : '\n');
 
         A += 0.05f;
         B += 0.05f;
         C += 0.01f;
-//#if defined (ACE_WIN32) || defined (ACE_WIN64)
-//        ACE_OS::sleep (sleep_interval);
-//#else
-//        usleep (8000 * 2);
-//#endif // ACE_WIN32 || ACE_WIN64
       } // end WHILE
 
       break;
