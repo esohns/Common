@@ -1,13 +1,10 @@
-# this one is important
 # *NOTE*: see also: https://cmake.org/cmake/help/v3.8/manual/cmake-toolchains.7.html
-
 if (UNIX)
  set (CMAKE_SYSTEM_NAME Linux)
- # this one not so much
  set (CMAKE_SYSTEM_VERSION 1)
 elseif (WIN32)
  # set target platform/toolset (i.e. SDK-) versions
- if (${TARGET_OS_PLATFORM} MATCHES "Host System" OR "XP" OR "Vista" OR "7" OR "8" OR "10")
+ if (${TARGET_OS_PLATFORM} MATCHES "Host System" OR "XP" OR "Vista" OR "7" OR "8" OR "10" OR "11")
   set (SYSTEM_NAME Windows)
   if (${TARGET_OS_PLATFORM} MATCHES "Host System")
 # *BUG*: CMAKE_HOST_SYSTEM_VERSION not set on Win32
@@ -27,8 +24,8 @@ elseif (WIN32)
    set (SYSTEM_VERSION 6.2)
   elseif (${TARGET_OS_PLATFORM} MATCHES "10")
    set (SYSTEM_VERSION 10.0) # *NOTE*: most current of the installed SDK(s)
-#  elseif (${TARGET_OS_PLATFORM} MATCHES "10")
-#   set (SYSTEM_VERSION 10.0.10586.0)
+  elseif (${TARGET_OS_PLATFORM} MATCHES "11")
+   set (SYSTEM_VERSION 11.0) # *NOTE*: most current of the installed SDK(s)
   else ()
    message (FATAL_ERROR "target platform \(was: ${TARGET_OS_PLATFORM}\) not supported")
   endif ()
@@ -51,6 +48,9 @@ elseif (WIN32)
  elseif (${TARGET_OS_PLATFORM} MATCHES "Store")
   set (SYSTEM_NAME WindowsStore)
   set (SYSTEM_VERSION 8.1)
+ else ()
+  set (SYSTEM_NAME Windows)
+  set (SYSTEM_VERSION 6.2)
  endif ()
  # *NOTE*: default is the same as CMAKE_HOST_SYSTEM_NAME, i.e. the build will
  #         target the host system

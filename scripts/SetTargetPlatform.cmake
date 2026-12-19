@@ -13,6 +13,7 @@ elseif (WIN32)
  set (TARGET_OS_PLATFORMS "${TARGET_OS_PLATFORMS};7") # obsolete
  set (TARGET_OS_PLATFORMS "${TARGET_OS_PLATFORMS};8")
  set (TARGET_OS_PLATFORMS "${TARGET_OS_PLATFORMS};10")
+ set (TARGET_OS_PLATFORMS "${TARGET_OS_PLATFORMS};11")
 
  # mobile (phone)
  set (TARGET_OS_PLATFORMS "${TARGET_OS_PLATFORMS};CE") # obsolete
@@ -47,4 +48,3 @@ elseif (WIN32)
 #  add_definitions (-DTARGET_PLATFORM_XP)
  endif (${TARGET_OS_PLATFORM} MATCHES "XP")
 endif ()
-
