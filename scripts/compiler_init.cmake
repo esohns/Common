@@ -20,18 +20,32 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 
 # optimizations
-if (CMAKE_BUILD_TYPE STREQUAL Debug)
+# ASAN
+option (ASAN_USE "use address sanitizer" OFF)
+if (ASAN_USE)
  if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   add_compile_options (-fsanitize=address)
   add_compile_options (-fno-omit-frame-pointer)
   add_link_options (-fsanitize=address)
- endif (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-endif (CMAKE_BUILD_TYPE STREQUAL Debug)
+ elseif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+  add_compile_options (/fsanitize=address)
+  add_compile_definitions (_DISABLE_OPTIONAL_ANNOTATION=1)
+  add_compile_definitions (_DISABLE_STRING_ANNOTATION=1)
+  add_compile_definitions (_DISABLE_VECTOR_ANNOTATION=1)
+
+  get_filename_component (ASAN_LIB_PATH ${CL_PATH} DIRECTORY)
+  # launcher settings
+  set (RUNTIME_LIBRARY_DIRS "${RUNTIME_LIBRARY_DIRS};${ASAN_LIB_PATH}")
+  set (ENVIRONMENT "${ENVIRONMENT};ASAN_VCASAN_DEBUGGING=1")
+ endif ()
+endif (ASAN_USE)
 
 # information
-if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
- add_compile_options (-Wall)
-endif (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if (CMAKE_BUILD_TYPE STREQUAL Debug)
+ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  add_compile_options (-Wall)
+ endif (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+endif (CMAKE_BUILD_TYPE STREQUAL Debug)
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
  add_compile_options (-Wno-pragma-pack)
@@ -54,7 +68,13 @@ endif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 
 # linker options
 if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-#  set (MSVC_INCREMENTAL_YES_FLAG "/INCREMENTAL:NO")
+ if (CMAKE_BUILD_TYPE STREQUAL Debug)
+  # Remove /RTC1 (Incompatible with ASan in Debug builds)
+  string (REGEX REPLACE "/RTC(su|[1su])" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+  string (REGEX REPLACE "/RTC(su|[1su])" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+ endif (CMAKE_BUILD_TYPE STREQUAL Debug)
+
+ # Disable incremental linking
  foreach (FLAG_TYPE EXE MODULE SHARED STATIC)
   string (REGEX REPLACE "/INCREMENTAL* " "/INCREMENTAL:NO " CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG}")
   string (REPLACE "/EDITANDCONTINUE"     ""                 CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG}")
@@ -67,4 +87,5 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
        CACHE STRING "Overriding default release ${FLAG_TYPE} linker flags." FORCE)
   mark_as_advanced (CMAKE_${FLAG_TYPE}_LINKER_FLAGS_RELEASE)
  endforeach (FLAG_TYPE EXE MODULE SHARED STATIC)
+ add_link_options (/INCREMENTAL:NO)
 endif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")

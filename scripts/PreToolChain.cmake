@@ -88,7 +88,7 @@ elseif (WIN32)
                "cl.exe"
 #                HINTS ${MSVC_BIN_PATH}
                PATHS ${MSVC_PATH_ROOT}
-               PATH_SUFFIXES ${CMAKE_VS_PLATFORM_TOOLSET_HOST_ARCHITECTURE}
+               PATH_SUFFIXES ${CMAKE_HOST_ARCHITECTURE}
                DOC "MSVC cl.exe"
                #NO_DEFAULT_PATH
                #NO_CMAKE_ENVIRONMENT_PATH
