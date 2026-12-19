@@ -4,24 +4,8 @@ set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/scripts
 include (Configuration)
 include (Macros)
 include (OS)
-include (compiler_init)
 
-# detect version
-#include (MacrosAutotools)
-#autoinit (configure.ac)
-#autoversion (Common)
-#if (EXISTS config.h.in)
-# autoheaderchecks (config.h.in ConfigureChecks.cmake config.h.cmake)
-#else ()
-# message (STATUS "Generate config.h.in with autogen.sh to enable cmake header difference check.")
-#endif ()
-# set PACKAGE_... variables
-#autopackage (dbus
-#             ${DBUS_VERSION_STRING}
-#             "https://dbus.freedesktop.org"
-#             "https://bugs.freedesktop.org/enter_bug.cgi?product=dbus")
-
-cmake_minimum_required (VERSION 3.12)
+cmake_minimum_required (VERSION 3.15)
 
 cmake_policy (SET CMP0069 NEW) # IPO is enforced when enabled
 include (CheckIPOSupported)
@@ -36,29 +20,22 @@ endif (IPO_SUPPORTED)
 
 set_property (GLOBAL PROPERTY USE_FOLDERS ON)
 
-#include (MacroLibrary)
 if (UNIX)
-# include (ConfigureChecks.cmake)
  find_program (CCACHE_PROGRAM ccache)
- if (CCACHE_PROGRAM)
-#  set_property (GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${CCACHE_PROGRAM}")
- endif (CCACHE_PROGRAM)
  set (ENV{CCACHE_DISABLE} "true")
-elseif (WIN32)
-# include (Win32Macros)
-# include (ProjectSourceGroup)
-endif ()
+endif (UNIX)
 
 include (PrePreToolChain)
 
 # *NOTE*: sets CMAKE_TOOLCHAIN_FILE, so include BEFORE project()
 include (vcpkg_support)
 
+# project
 cmake_policy (SET CMP0048 NEW) # allow project VERSION
-project (${COMMON_PROJECT_NAME}
+project (${PROJECT_NAME}
          VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO}
-         DESCRIPTION ${${COMMON_PROJECT_NAME}_PACKAGE_DESCRIPTION_SUMMARY}
-         HOMEPAGE_URL ${${COMMON_PROJECT_NAME}_PACKAGE_URL}
+         DESCRIPTION ${${PROJECT_NAME}_PACKAGE_DESCRIPTION_SUMMARY}
+         HOMEPAGE_URL ${${PROJECT_NAME}_PACKAGE_URL}
          LANGUAGES C CXX)
 
 include (PreToolChain)
@@ -82,99 +59,34 @@ set (INSTALL_SHARE_DIR share CACHE PATH "Installation directory for data files")
 if (WIN32 AND NOT CYGWIN)
  set (DEF_INSTALL_CMAKE_DIR CMake)
 else ()
- set (DEF_INSTALL_CMAKE_DIR lib/CMake/${COMMON_PROJECT_NAME})
+ set (DEF_INSTALL_CMAKE_DIR lib/CMake/${PROJECT_NAME})
 endif ()
 set (INSTALL_CMAKE_DIR ${DEF_INSTALL_CMAKE_DIR} CACHE PATH "Installation directory for CMake files")
 
 # make relative paths absolute (needed later on)
 foreach (path BIN CMAKE SHARE INCLUDE LIB)
  set (var INSTALL_${path}_DIR)
-# if (NOT IS_ABSOLUTE "${${var}}")
  string (TOLOWER "${path}" RELATIVE_INSTALL_PATH)
-
  if (UNIX)
   set (${var} "${CMAKE_INSTALL_PREFIX}/${RELATIVE_INSTALL_PATH}")
  elseif (WIN32)
   set (${var} ${RELATIVE_INSTALL_PATH})
  endif ()
-# message (STATUS "set \"${var}\" to \"${${var}}\"")
-
-#endif ()
 endforeach ()
 
-# project options
-add_compile_options ($<$<CONFIG:Debug>:-D_DEBUG>)
-add_compile_options ($<$<CONFIG:Release>:-DACE_NDEBUG>)
-if (CMAKE_BUILD_TYPE STREQUAL Debug)
- if (CMAKE_COMPILER_IS_GNUCXX)
-#  add_compile_options (-g)
-#  add_compile_options (-O0)
-  add_compile_options (-fsanitize=address)
-  add_compile_options (-fno-omit-frame-pointer)
-  add_link_options (-fsanitize=address)
- endif (CMAKE_COMPILER_IS_GNUCXX)
-elseif (CMAKE_BUILD_TYPE STREQUAL Release)
- if (CMAKE_COMPILER_IS_GNUCXX)
-#  add_compile_options (-O3)
- endif (CMAKE_COMPILER_IS_GNUCXX)
-endif ()
-if (MSVC)
- remove_definitions (/DWINVER)
- remove_definitions (/D_WIN32_WINNT)
-endif (MSVC)
+# compiler options
+include (compiler_init)
 
 option (TRACING "enable tracing" OFF)
 if (TRACING)
  add_definitions (-DCOMMON_NTRACE=0)
-#  set_property (SOURCE PROPERTY COMPILE_DEFINITIONS COMMON_NTRACE=0)
 else ()
  add_definitions (-DCOMMON_NTRACE=1)
-#  set_property (SOURCE PROPERTY COMPILE_DEFINITIONS COMMON_NTRACE=1)
 endif ()
 
 include (valgrind)
 
 option (BUILD_MODULES "build (git) sub-modules" OFF)
-
-if (UNIX)
- if (CMAKE_COMPILER_IS_GNUCXX)
-#  add_compile_options (-ansi)
-#  add_compile_options (-std=c++11)
-  add_compile_options (-Wall)
-  set (CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS} -g")
-  add_definitions (-D_GNU_SOURCE)
-#  set_property (SOURCE PROPERTY COMPILE_DEFINITIONS _GNU_SOURCE)
- endif (CMAKE_COMPILER_IS_GNUCXX)
-elseif (WIN32)
- if (MSVC)
-  add_compile_options (/MP)
-  add_definitions (-D_CRT_SECURE_NO_WARNINGS)
-  add_definitions (-D_WINSOCK_DEPRECATED_NO_WARNINGS)
-
-#  set (MSVC_INCREMENTAL_YES_FLAG "/INCREMENTAL:NO")
-  foreach (FLAG_TYPE EXE MODULE SHARED STATIC)
-   string (REGEX REPLACE "/INCREMENTAL* " "/INCREMENTAL:NO " CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG}")
-   string (REPLACE "/EDITANDCONTINUE"     ""                 CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG}")
-   set (CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG}"
-        CACHE STRING "Overriding default debug ${FLAG_TYPE} linker flags." FORCE)
-   mark_as_advanced (CMAKE_${FLAG_TYPE}_LINKER_FLAGS_DEBUG)
-   string (REGEX REPLACE "/INCREMENTAL* " "/INCREMENTAL:NO " CMAKE_${FLAG_TYPE}_LINKER_FLAGS_RELEASE "${CMAKE_${FLAG_TYPE}_LINKER_FLAGS_RELEASE}")
-   mark_as_advanced (CMAKE_${FLAG_TYPE}_LINKER_FLAGS_RELEASE)
-  endforeach ()
- endif (MSVC)
-endif ()
-
-if (LLVM_USE)
- add_compile_options (-Wno-pragma-pack)
- add_compile_options (-Wno-\#pragma-messages)
- add_compile_options (-Wno-register)
-# add_compile_options (-fPIC)
-# add_definitions (-D_GLIBCXX_USE_CXX11_ABI=0)
-# add_compile_options (-stdlib=libstdc++)
-# add_compile_options (-std=c++17)
-# add_definitions (-D_GNU_SOURCE)
-# add_definitions (-D__GNUC__=4)
-endif (LLVM_USE)
 
 ################################################################################
 # policies
@@ -187,7 +99,7 @@ cmake_policy (SET CMP0074 NEW)
 # configuration files
 # Export the package for use from the build-tree
 # (this registers the build-tree with a global CMake-registry)
-export (PACKAGE ${COMMON_PROJECT_NAME})
+export (PACKAGE ${PROJECT_NAME})
 
 # Create the CommonConfig.cmake and CommonConfigVersion.cmake files
 # *NOTE*: see: https://cmake.org/Wiki/CMake/Tutorials/How_to_create_a_ProjectConfig.cmake_file
@@ -198,32 +110,30 @@ if (UNIX)
  set (NEWLINE_STYLE UNIX)
 elseif (WIN32)
  set (NEWLINE_STYLE WIN32)
+else ()
+ set (NEWLINE_STYLE UNIX)
 endif ()
-configure_file (${COMMON_PROJECT_NAME}Config.cmake.in
-                "${PROJECT_BINARY_DIR}/${COMMON_PROJECT_NAME}Config.cmake"
+configure_file (${PROJECT_NAME}Config.cmake.in
+                "${PROJECT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
                 @ONLY
                 NEWLINE_STYLE ${NEWLINE_STYLE})
 # ... for the install tree
 set (CONF_INCLUDE_DIRS "\${Common_CMAKE_DIR}/${REL_INCLUDE_DIR}")
-configure_file (${COMMON_PROJECT_NAME}Config.cmake.in
-                "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${COMMON_PROJECT_NAME}Config.cmake"
+configure_file (${PROJECT_NAME}Config.cmake.in
+                "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${PROJECT_NAME}Config.cmake"
                 @ONLY
                 NEWLINE_STYLE ${NEWLINE_STYLE})
 # ... for both
-configure_file (${COMMON_PROJECT_NAME}ConfigVersion.cmake.in
-                "${PROJECT_BINARY_DIR}/${COMMON_PROJECT_NAME}ConfigVersion.cmake"
+configure_file (${PROJECT_NAME}ConfigVersion.cmake.in
+                "${PROJECT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
                 @ONLY
                 NEWLINE_STYLE ${NEWLINE_STYLE})
 
 configure_file (${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake.in
-                ${CMAKE_CURRENT_BINARY_DIR}/${COMMON_PROJECT_NAME}_config.h
+                ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_config.h
                 @ONLY
                 NEWLINE_STYLE ${NEWLINE_STYLE})
-#add_custom_target (${COMMON_PROJECT_NAME}_config)
-#set_target_properties (${COMMON_PROJECT_NAME}_config PROPERTIES
-#                       PUBLIC_HEADER "${CMAKE_CURRENT_BINARY_DIR}/${COMMON_PROJECT_NAME}_config.h")
 add_definitions (-DHAVE_CONFIG_H)
-#set_property (SOURCE PROPERTY COMPILE_DEFINITIONS HAVE_CONFIG_H)
 
 include (libraries_init)
 
@@ -235,16 +145,32 @@ add_subdirectory (src)
 
 # Install the CommonConfig.cmake and CommonConfigVersion.cmake
 install (FILES
-         "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${COMMON_PROJECT_NAME}Config.cmake"
-         "${PROJECT_BINARY_DIR}/${COMMON_PROJECT_NAME}ConfigVersion.cmake"
+         "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/${PROJECT_NAME}Config.cmake"
+         "${PROJECT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
          DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
 # Install the export set for use with the install-tree
-install (EXPORT ${COMMON_PROJECT_NAME}Targets
+install (EXPORT ${PROJECT_NAME}Targets
          DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
 
-install (FILES "${CMAKE_CURRENT_BINARY_DIR}/${COMMON_PROJECT_NAME}_config.h"
-         DESTINATION "${INSTALL_INCLUDE_DIR}/${COMMON_PROJECT_NAME}"
-         COMPONENT dev)
+if (UNIX)
+ install (FILES ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_config.h
+          DESTINATION ${INSTALL_INCLUDE_DIR}/${PROJECT_NAME}
+          COMPONENT include)
+elseif (WIN32)
+ install (FILES ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_config.h
+          DESTINATION ${INSTALL_INCLUDE_DIR}
+          COMPONENT include)
+endif ()
+
+if (UNIX)
+ install (FILES ${PROJECT_SOURCE_DIR}/share/Common_icon.ico
+          DESTINATION ${INSTALL_SHARE_DIR}/${PROJECT_NAME}
+          COMPONENT config)
+elseif (WIN32)
+ install (FILES ${PROJECT_SOURCE_DIR}/share/Common_icon.ico
+          DESTINATION ${INSTALL_SHARE_DIR}
+          COMPONENT config)
+endif ()
 
 ################################################################################
 if (DEFINED ENV{LIB_ROOT})
@@ -274,15 +200,9 @@ add_subdirectory (test_i)
 
 if (UNIX)
  include (GNUInstallDirs)
-elseif (WIN32)
- if (MSVC)
-#  set (CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION "10.0.16299.0") # set Windows SDK version
-#  message (STATUS "CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION: ${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}")
-#  add_definitions (-CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION=${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION})
- endif (MSVC)
-endif ()
+endif (UNIX)
 
-#set (NSIS_PROJECT_FILE "lib${PROJECT_NAME}.nsi")
+#set (NSIS_PROJECT_FILE "${PROJECT_NAME}.nsi")
 #add_custom_command (TARGET ${PROJECT_NAME}
 #                    POST_BUILD
 #                    COMMAND make_installer.bat ${NSIS_PROJECT_FILE}

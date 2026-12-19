@@ -28,6 +28,7 @@
 #endif // HAVE_CONFIG_H
 
 #include "common_file_tools.h"
+#include "common_macros.h"
 #include "common_tools.h"
 
 #include "common_error_tools.h"
@@ -45,7 +46,7 @@
 
 enum Test_I_ModeType
 {
-  TEST_I_MODE_WINDOW = 0,
+  TEST_I_MODE_DEFAULT = 0,
   ////////////////////////////////////////
   TEST_I_MODE_MAX,
   TEST_I_MODE_INVALID
@@ -67,7 +68,7 @@ do_print_usage (const std::string& programName_in)
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m           : program mode [")
-            << TEST_I_MODE_WINDOW
+            << TEST_I_MODE_DEFAULT
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-t           : trace information [")
@@ -85,7 +86,7 @@ do_process_arguments (int argc_in,
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
-  mode_out = TEST_I_MODE_WINDOW;
+  mode_out = TEST_I_MODE_DEFAULT;
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
@@ -157,14 +158,9 @@ do_work (int argc_in,
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-// #if defined (ACE_WIN32) || defined (ACE_WIN64)
-//   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
-//   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
-// #endif // ACE_WIN32 || ACE_WIN64
-
   switch (mode_in)
   {
-    case TEST_I_MODE_WINDOW:
+    case TEST_I_MODE_DEFAULT:
     {
       ACE_UINT8 fg, bg;
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -174,35 +170,49 @@ do_work (int argc_in,
       ACE_OS::memset (&char_i, 0, sizeof (cchar_t));
 #endif // ACE_WIN32 || ACE_WIN64
 
-      initscr ();
-      start_color ();
+      WINDOW* window_p = initscr ();
+      ACE_ASSERT (window_p);
+      int result = start_color ();
+      ACE_ASSERT (result == OK);
 
       // Common_UI_Curses_Tools::init_colorpairs ();
 
-      move (5, 5);
+      result = move (5, 5);
+      ACE_ASSERT (result == OK);
       fg = COMMON_UI_CURSES_BRIGHT_RED; bg = COMMON_UI_CURSES_WHITE;
-      init_pair (1, fg, bg);
-      attron (COLOR_PAIR (1));
-      printw ("Hello World");
+      result = init_pair (1, fg, bg);
+      ACE_ASSERT (result == OK);
+      result = attron (COLOR_PAIR (1));
+      ACE_ASSERT (result == OK);
+      const char* text = ACE_TEXT_ALWAYS_CHAR ("Hello World");
+      result = printw (ACE_TEXT_ALWAYS_CHAR ("%s"),
+                       text);
+      ACE_ASSERT (result == ACE_OS::strlen (text));
 
-      move (15, 7);
+      result = move (15, 7);
+      ACE_ASSERT (result == OK);
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       char_i = COMMON_UI_CURSES_BLOCK_THREE_QUARTERS;
 #else
       char_i.chars[0] = COMMON_UI_CURSES_BLOCK_THREE_QUARTERS;
 #endif // ACE_WIN32 || ACE_WIN64
       fg = COMMON_UI_CURSES_BRIGHT_GREEN; bg = COMMON_UI_CURSES_GREY;
-      init_pair (2, fg, bg);
+      result = init_pair (2, fg, bg);
+      ACE_ASSERT (result == OK);
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       char_i |= COLOR_PAIR (2) | A_BOLD;
 #else
       char_i.attr = COLOR_PAIR (2) | A_BOLD;
 #endif // ACE_WIN32 || ACE_WIN64
-      wadd_wch (stdscr, &char_i);
-      refresh ();
-      getch ();
+      result = wadd_wch (stdscr, &char_i);
+      ACE_ASSERT (result == OK);
+      result = refresh ();
+      ACE_ASSERT (result == OK);
+      result = getch ();
+      //ACE_ASSERT (result == OK);
 
-      endwin ();
+      result = endwin ();
+      ACE_ASSERT (result == OK);
 
       break;
     }
@@ -256,7 +266,7 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value user_time, system_time;
 
   // step1a set defaults
-  enum Test_I_ModeType mode_type_e = TEST_I_MODE_WINDOW;
+  enum Test_I_ModeType mode_type_e = TEST_I_MODE_DEFAULT;
   bool trace_information = false;
 
   // step1b: parse/process/validate configuration
@@ -269,7 +279,6 @@ ACE_TMAIN (int argc_in,
 
     goto clean;
   } // end IF
-
   if (mode_type_e >= TEST_I_MODE_MAX)
   {
     ACE_DEBUG ((LM_ERROR,
@@ -318,6 +327,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
+
     goto clean;
   } // end IF
   ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));
@@ -360,6 +370,7 @@ ACE_TMAIN (int argc_in,
 
 clean:
   Common_Log_Tools::finalize ();
+  Common_Tools::finalize ();
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
