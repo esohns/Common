@@ -41,15 +41,6 @@ class Common_Math_FFT_T<float,
   inline unsigned int Channels () const { return channels_; }
   inline unsigned int Slots () const { return slots_; }
 
-  //inline ValueType SqModulus (unsigned int slot_in,
-  //                            unsigned int channel_in)
-  //{ ACE_ASSERT (X_);
-  //  ACE_ASSERT (slot_in < slots_);
-  //  ACE_ASSERT (channel_in < channels_);
-  //  ValueType modulus =
-  //    (slot_in ? std::abs (X_[channel_in][slot_in]) : 0);
-  //  return modulus * modulus;
-  //}
   inline float SqMagnitude (unsigned int slot_in,
                             unsigned int channel_in,
                             bool normalize_in)
@@ -72,20 +63,20 @@ class Common_Math_FFT_T<float,
     float real_f = Y_[channel_in][slot_in][0];
     float imag_f = Y_[channel_in][slot_in][1];
     return (normalize_in ? std::sqrt (real_f * real_f + imag_f * imag_f) / maxValue_
-                         : std::sqrt (real_f * real_f + imag_f * imag_f) / sqrtSlots_);
-  }
-  inline float Magnitude2 (unsigned int slot_in,
-                           unsigned int channel_in,
-                           bool normalize_in = true) const
-  { ACE_ASSERT (Y_);
-    ACE_ASSERT (slot_in > 0 && slot_in < slots_);
-    ACE_ASSERT (channel_in < channels_);
-
-    float real_f = Y_[channel_in][slot_in][0];
-    float imag_f = Y_[channel_in][slot_in][1];
-    return (normalize_in ? std::sqrt (real_f * real_f + imag_f * imag_f) / sqrtSlots_
                          : std::sqrt (real_f * real_f + imag_f * imag_f));
   }
+  //inline float Magnitude2 (unsigned int slot_in,
+  //                         unsigned int channel_in,
+  //                         bool normalize_in = true) const
+  //{ ACE_ASSERT (Y_);
+  //  ACE_ASSERT (slot_in > 0 && slot_in < slots_);
+  //  ACE_ASSERT (channel_in < channels_);
+
+  //  float real_f = Y_[channel_in][slot_in][0];
+  //  float imag_f = Y_[channel_in][slot_in][1];
+  //  return (normalize_in ? std::sqrt (real_f * real_f + imag_f * imag_f) / sqrtSlots_
+  //                       : std::sqrt (real_f * real_f + imag_f * imag_f));
+  //}
 
   std::vector<float> Spectrum (int = -1,      // channel# (-1: all)
                                bool = false); // normalize values ?

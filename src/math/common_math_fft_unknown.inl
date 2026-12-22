@@ -391,9 +391,9 @@ Common_Math_FFT_T<ValueType,
   {
     for (int i = 1; i < halfSlots_; ++i)
     {
-      value_f = std::sqrt (std::norm (X_[0][i]));
+      value_f = std::abs (X_[0][i]);
       for (int j = 1; j < channels_; ++j)
-        value_f += std::sqrt (std::norm (X_[j][i]));
+        value_f += std::abs (X_[j][i]);
       value_f /= static_cast<ValueType> (channels_);
       result_a.push_back (value_f);
     } // end FOR
@@ -402,7 +402,7 @@ Common_Math_FFT_T<ValueType,
   { ACE_ASSERT (channel_in < channels_);
     for (int i = 1; i < halfSlots_; ++i)
     {
-      value_f = std::sqrt (std::norm (X_[channel_in][i]));
+      value_f = std::abs (X_[channel_in][i]);
       result_a.push_back (value_f);
     } // end FOR
   } // end ELSE
@@ -434,7 +434,7 @@ Common_Math_FFT_T<ValueType,
     for (unsigned int j = 0; j < channels_; ++j)
       for (unsigned int i = 1; i < halfSlots_; ++i)
       {
-        ValueType magnitude = std::sqrt (std::norm (X_[j][i]));
+        ValueType magnitude = std::abs (X_[j][i]);
         temp = std::max (temp, magnitude);
       } // end FOR
   } // end IF
@@ -442,7 +442,7 @@ Common_Math_FFT_T<ValueType,
   {
     for (unsigned int i = 1; i < halfSlots_; ++i)
     {
-      ValueType magnitude = std::sqrt (std::norm (X_[channel_in][i]));
+      ValueType magnitude = std::abs (X_[channel_in][i]);
       temp = std::max (temp, magnitude);
     } // end FOR
   } // end ELSE

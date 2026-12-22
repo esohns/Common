@@ -1,0 +1,498 @@
+#include "stdafx.h"
+
+#include "fftw3.h"
+
+#define _SDL_main_h
+#define SDL_main_h_
+#include "SDL.h"
+
+#include <cstdio>
+#include <iostream>
+#include <string>
+
+#include "ace/ACE.h"
+#include "ace/Get_Opt.h"
+#include "ace/High_Res_Timer.h"
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#include "ace/Init_ACE.h"
+#endif // ACE_WIN32 || ACE_WIN64
+#include "ace/OS.h"
+#include "ace/Profile_Timer.h"
+#include "ace/Time_Value.h"
+
+#if defined (HAVE_CONFIG_H)
+#include "Common_config.h"
+#endif // HAVE_CONFIG_H
+
+#include "common_file_tools.h"
+#include "common_string_tools.h"
+#include "common_tools.h"
+
+#include "common_sdl_tools.h"
+
+#include "common_timer_tools.h"
+
+#include "common_log_tools.h"
+
+#define WIDTH       800
+#define HEIGHT      400
+#define SAMPLE_RATE 44100
+#define FFT_SIZE    2048
+#define NUM_BINS    (FFT_SIZE / 2 + 1)
+
+#define MIN_FREQ    20.0
+#define MAX_FREQ    20000.0
+#define MIN_DB      -90.0
+#define MAX_DB      0.0
+
+void
+do_print_usage (const std::string& programName_in)
+{
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
+
+  // enable verbatim boolean output
+  std::cout.setf (std::ios::boolalpha);
+
+  // std::string path_root =
+  //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                     false);
+
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
+            << programName_in
+            << ACE_TEXT_ALWAYS_CHAR (" [OPTIONS]")
+            << std::endl
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : log to a file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t       : trace information [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-v       : print version information and exit [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+}
+
+bool
+do_process_arguments (int argc_in,
+                      ACE_TCHAR** argv_in, // cannot be const...
+                      bool& logToFile_out,
+                      bool& traceInformation_out,
+                      bool& printVersionAndExit_out)
+{
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
+
+  // std::string path_root =
+  //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                     false);
+
+  // initialize results
+  logToFile_out = false;
+  traceInformation_out = false;
+  printVersionAndExit_out = false;
+
+  ACE_Get_Opt argument_parser (argc_in,
+                               argv_in,
+                               ACE_TEXT ("ltv"),
+                               1,                         // skip command name
+                               1,                         // report parsing errors
+                               ACE_Get_Opt::PERMUTE_ARGS, // ordering
+                               0);                        // for now, don't use long options
+
+  int option = 0;
+  while ((option = argument_parser ()) != EOF)
+  {
+    switch (option)
+    {
+      case 'l':
+      {
+        logToFile_out = true;
+        break;
+      }
+      case 't':
+      {
+        traceInformation_out = true;
+        break;
+      }
+      case 'v':
+      {
+        printVersionAndExit_out = true;
+        break;
+      }
+      // error handling
+      case ':':
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("option \"%c\" requires an argument, aborting\n"),
+                    argument_parser.opt_opt ()));
+        return false;
+      }
+      case '?':
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("unrecognized option \"%s\", aborting\n"),
+                    ACE_TEXT (argument_parser.last_option ())));
+        return false;
+      }
+      case 0:
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("found long option \"%s\", aborting\n"),
+                    ACE_TEXT (argument_parser.long_option ())));
+        return false;
+      }
+      default:
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("parse error, aborting\n")));
+        return false;
+      }
+    } // end SWITCH
+  } // end WHILE
+
+  return true;
+}
+
+// Map Y pixel coordinate (bottom = MIN_FREQ, top = MAX_FREQ) to FFT bin index
+int
+y_to_bin (int y)
+{
+  double norm_y = 1.0 - ((double)y / (double)(HEIGHT - 1));
+  double log_min = std::log10 (MIN_FREQ);
+  double log_max = std::log10 (MAX_FREQ);
+  double freq = std::pow (10.0, log_min + norm_y * (log_max - log_min));
+
+  double bin_width = (double)SAMPLE_RATE / (double)FFT_SIZE;
+  int bin = (int)(freq / bin_width);
+  if (bin < 1) bin = 1;
+  if (bin >= NUM_BINS) bin = NUM_BINS - 1;
+  return bin;
+}
+
+// Convert normalized intensity [0.0, 1.0] to ARGB8888 heatmap color
+ACE_UINT32
+intensity_to_argb (double val)
+{
+  if (val < 0.0) val = 0.0;
+  if (val > 1.0) val = 1.0;
+
+  ACE_UINT8 r = 0, g = 0, b = 0;
+
+  if (val < 0.25)
+  {
+    // Black -> Deep Blue
+    b = (ACE_UINT8)(val / 0.25 * 255);
+  } // end IF
+  else if (val < 0.5)
+  {
+    // Deep Blue -> Purple/Magenta
+    double t = (val - 0.25) / 0.25;
+    r = (ACE_UINT8)(t * 255);
+    b = 255;
+  } // end ELSE IF
+  else if (val < 0.75)
+  {
+    // Magenta -> Orange/Red
+    double t = (val - 0.5) / 0.25;
+    r = 255;
+    b = (ACE_UINT8)((1.0 - t) * 255);
+    g = (ACE_UINT8)(t * 128);
+  } // end ELSE IF
+  else
+  {
+    // Orange -> Bright Yellow/White
+    double t = (val - 0.75) / 0.25;
+    r = 255;
+    g = (ACE_UINT8)(128 + t * 127);
+    b = (ACE_UINT8)(t * 255);
+  } // end ELSE
+
+  return (0xFF << 24) | (r << 16) | (g << 8) | b;
+}
+
+void
+do_work ()
+{
+  COMMON_TRACE (ACE_TEXT ("::do_work"));
+
+  // 1. Initialize SDL2 Window & Texture
+  if (SDL_Init (SDL_INIT_VIDEO) != 0)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to SDL_Init(SDL_INIT_VIDEO): \"%s\", returning\n"),
+                ACE_TEXT (SDL_GetError ())));
+    return;
+  } // end IF
+
+  SDL_Window* window =
+    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("C Audio Waterfall Plot (Right-to-Left)"),
+                      SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                      WIDTH, HEIGHT,
+                      SDL_WINDOW_SHOWN);
+  ACE_ASSERT (window);
+  SDL_Renderer* renderer =
+    SDL_CreateRenderer (window, -1, SDL_RENDERER_ACCELERATED);
+  ACE_ASSERT (renderer);
+  SDL_Texture* texture = SDL_CreateTexture (renderer,
+                                            SDL_PIXELFORMAT_ARGB8888,
+                                            SDL_TEXTUREACCESS_STREAMING,
+                                            WIDTH, HEIGHT);
+  ACE_ASSERT (texture);
+
+  ACE_UINT32* pixels =
+    reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
+  ACE_ASSERT (pixels);
+
+  // Precompute Y-to-FFT-bin lookup table for fast rendering
+  int y_bin_map[HEIGHT];
+  for (int y = 0; y < HEIGHT; y++)
+    y_bin_map[y] = y_to_bin(y);
+
+  // 2. Initialize FFTW3 & Hann Window
+  double* in = fftw_alloc_real (FFT_SIZE);
+  ACE_ASSERT (in);
+  fftw_complex* out = fftw_alloc_complex (NUM_BINS);
+  ACE_ASSERT (out);
+  fftw_plan plan = fftw_plan_dft_r2c_1d (FFT_SIZE, in, out, FFTW_ESTIMATE);
+
+  double window_fn[FFT_SIZE];
+  for (int i = 0; i < FFT_SIZE; i++)
+    window_fn[i] = 0.5 * (1.0 - std::cos(2.0 * M_PI * i / (FFT_SIZE - 1)));
+
+  ACE_INT16 pcm_buffer[FFT_SIZE];
+  double magnitudes_db[NUM_BINS];
+
+  int running = 1;
+  SDL_Event event;
+  // 3. Main Processing & Sweep Loop
+  while (running)
+  {
+    while (SDL_PollEvent (&event))
+    {
+      if (event.type == SDL_QUIT) running = 0;
+    } // end WHILE
+
+    // Read one chunk of 16-bit mono PCM audio from stdin
+    size_t samples_read =
+      ACE_OS::fread (pcm_buffer, sizeof (ACE_INT16), FFT_SIZE, stdin);
+    if (samples_read < FFT_SIZE)
+    {
+      // If stdin ends or pauses, fill remaining with silence
+      ACE_OS::memset (pcm_buffer + samples_read, 0, (FFT_SIZE - samples_read) * sizeof (ACE_INT16));
+    } // end IF
+
+    // Apply Hann window and normalize int16 [-32768, 32767] -> [-1.0, 1.0]
+    for (int i = 0; i < FFT_SIZE; i++)
+      in[i] = ((double)pcm_buffer[i] / 32768.0) * window_fn[i];
+
+    // Execute FFT
+    fftw_execute (plan);
+
+    // Compute magnitude in decibels (dB)
+    for (int i = 0; i < NUM_BINS; i++)
+    {
+      double re = out[i][0];
+      double im = out[i][1];
+      double mag = std::sqrt (re * re + im * im) / (FFT_SIZE / 2.0);
+      magnitudes_db[i] = 20.0 * std::log10 (mag + 1e-12);
+    } // end FOR
+
+    // 4. Shift entire 2D pixel buffer left by 1 pixel
+    for (int y = 0; y < HEIGHT; y++)
+    {
+      ACE_UINT32* row = &pixels[y * WIDTH];
+      ACE_OS::memmove (row, row + 1, (WIDTH - 1) * sizeof (ACE_UINT32));
+
+      // Draw newest frequency slice on the far-right column (WIDTH - 1)
+      int bin = y_bin_map[y];
+      double norm_db = (magnitudes_db[bin] - MIN_DB) / (MAX_DB - MIN_DB);
+      row[WIDTH - 1] = intensity_to_argb (norm_db);
+    } // end FOR
+
+    // 5. Render updated texture to screen
+    SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
+    SDL_RenderClear (renderer);
+    SDL_RenderCopy (renderer, texture, NULL, NULL);
+    SDL_RenderPresent (renderer);
+  } // end WHILE
+
+  // Cleanup
+  fftw_destroy_plan (plan);
+  fftw_free (in);
+  fftw_free (out);
+  free (pixels);
+  SDL_DestroyTexture (texture);
+  SDL_DestroyRenderer (renderer);
+  SDL_DestroyWindow (window);
+  SDL_Quit ();
+}
+
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
+
+int
+ACE_TMAIN (int argc_in,
+           ACE_TCHAR* argv_in[])
+{
+  COMMON_TRACE (ACE_TEXT ("::main"));
+
+  int result = EXIT_FAILURE, result_2 = -1;
+
+  // step0: initialize
+  // *PORTABILITY*: on Windows, initialize ACE
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  result_2 = ACE::init ();
+  if (result_2 == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE::init(): \"%m\", aborting\n")));
+    return EXIT_FAILURE;
+  } // end IF
+#endif // ACE_WIN32 || ACE_WIN64
+  ACE_Profile_Timer process_profile;
+  process_profile.start ();
+
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  Common_Tools::initialize (false,  // COM ?
+                            false); // RNG ?
+#else
+  Common_Tools::initialize (false); // RNG ?
+#endif // ACE_WIN32 || ACE_WIN64
+  Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
+
+  ACE_High_Res_Timer timer;
+  ACE_Time_Value working_time;
+  ACE_Profile_Timer::ACE_Elapsed_Time elapsed_time;
+  ACE_Profile_Timer::Rusage elapsed_rusage;
+  ACE_Time_Value user_time, system_time;
+
+  // step1a set defaults
+  // std::string path_root =
+  //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+  //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+  //                                                     false);
+  bool log_to_file = false;
+  bool trace_information = false;
+  bool print_version_and_exit = false;
+  std::string log_file_name;
+
+  // step1b: parse/process/validate configuration
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             log_to_file,
+                             trace_information,
+                             print_version_and_exit))
+  {
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
+  } // end IF
+
+  // step1c: initialize logging and/or tracing
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
+                                     log_file_name,                        // log file name
+                                     false,                                // log to syslog ?
+                                     false,                                // trace messages ?
+                                     trace_information,                    // debug messages ?
+                                     NULL))                                // logger ?
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
+    goto clean;
+  } // end IF
+
+  if (print_version_and_exit)
+  {
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    result = EXIT_SUCCESS;
+
+    goto clean;
+  } // end IF
+
+  timer.start ();
+  // step2: do actual work
+  do_work ();
+  timer.stop ();
+
+  // debug info
+  timer.elapsed_time (working_time);
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT ("total working time (h:m:s.us): \"%s\"\n"),
+              ACE_TEXT (Common_Timer_Tools::periodToString (working_time).c_str ())));
+
+  // step3: shut down
+  process_profile.stop ();
+
+  elapsed_time.real_time = 0.0;
+  elapsed_time.user_time = 0.0;
+  elapsed_time.system_time = 0.0;
+  result_2 = process_profile.elapsed_time (elapsed_time);
+  if (result_2 == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
+    goto clean;
+  } // end IF
+  ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));
+  process_profile.elapsed_rusage (elapsed_rusage);
+  user_time.set (elapsed_rusage.ru_utime);
+  system_time.set (elapsed_rusage.ru_stime);
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  ACE_DEBUG ((LM_DEBUG,
+              ACE_TEXT (" --> Process Profile <--\nreal time = %A seconds\nuser time = %A seconds\nsystem time = %A seconds\n --> Resource Usage <--\nuser time used: %s\nsystem time used: %s\n"),
+              elapsed_time.real_time,
+              elapsed_time.user_time,
+              elapsed_time.system_time,
+              ACE_TEXT (Common_Timer_Tools::periodToString (user_time).c_str ()),
+              ACE_TEXT (Common_Timer_Tools::periodToString (system_time).c_str ())));
+#else
+  ACE_DEBUG ((LM_DEBUG,
+              ACE_TEXT (" --> Process Profile <--\nreal time = %A seconds\nuser time = %A seconds\nsystem time = %A seconds\n --> Resource Usage <--\nuser time used: %s\nsystem time used: %s\nmaximum resident set size = %d\nintegral shared memory size = %d\nintegral unshared data size = %d\nintegral unshared stack size = %d\npage reclaims = %d\npage faults = %d\nswaps = %d\nblock input operations = %d\nblock output operations = %d\nmessages sent = %d\nmessages received = %d\nsignals received = %d\nvoluntary context switches = %d\ninvoluntary context switches = %d\n"),
+              elapsed_time.real_time,
+              elapsed_time.user_time,
+              elapsed_time.system_time,
+              ACE_TEXT (Common_Timer_Tools::periodToString (user_time).c_str ()),
+              ACE_TEXT (Common_Timer_Tools::periodToString (system_time).c_str ()),
+              elapsed_rusage.ru_maxrss,
+              elapsed_rusage.ru_ixrss,
+              elapsed_rusage.ru_idrss,
+              elapsed_rusage.ru_isrss,
+              elapsed_rusage.ru_minflt,
+              elapsed_rusage.ru_majflt,
+              elapsed_rusage.ru_nswap,
+              elapsed_rusage.ru_inblock,
+              elapsed_rusage.ru_oublock,
+              elapsed_rusage.ru_msgsnd,
+              elapsed_rusage.ru_msgrcv,
+              elapsed_rusage.ru_nsignals,
+              elapsed_rusage.ru_nvcsw,
+              elapsed_rusage.ru_nivcsw));
+#endif // ACE_WIN32 || ACE_WIN64
+
+  result = EXIT_SUCCESS;
+
+clean:
+  Common_Log_Tools::finalize ();
+  Common_Tools::finalize ();
+
+  // *PORTABILITY*: on Windows, finalize ACE
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  result_2 = ACE::fini ();
+  if (result_2 == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
+#endif // ACE_WIN32 || ACE_WIN64
+
+  return result;
+}

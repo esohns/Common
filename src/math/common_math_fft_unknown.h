@@ -39,15 +39,6 @@ class Common_Math_FFT_T<ValueType,
   inline unsigned int Channels () const { return channels_; }
   inline unsigned int Slots () const { return slots_; }
 
-  //inline ValueType SqModulus (unsigned int slot_in,
-  //                            unsigned int channel_in)
-  //{ ACE_ASSERT (X_);
-  //  ACE_ASSERT (slot_in < slots_);
-  //  ACE_ASSERT (channel_in < channels_);
-  //  ValueType modulus =
-  //    (slot_in ? std::abs (X_[channel_in][slot_in]) : 0);
-  //  return modulus * modulus;
-  //}
   inline ValueType SqMagnitude (unsigned int slot_in,
                                 unsigned int channel_in,
                                 bool normalize_in)
@@ -63,18 +54,18 @@ class Common_Math_FFT_T<ValueType,
   { ACE_ASSERT (X_);
     ACE_ASSERT (slot_in > 0 && slot_in < slots_);
     ACE_ASSERT (channel_in < channels_);
-    return (normalize_in ? std::sqrt (std::norm (X_[channel_in][slot_in])) / maxValue_
-                         : std::sqrt (std::norm (X_[channel_in][slot_in])) / sqrtSlots_);
+    return (normalize_in ? std::abs (X_[channel_in][slot_in]) / maxValue_
+                         : std::abs (X_[channel_in][slot_in]));
   }
-  inline ValueType Magnitude2 (unsigned int slot_in,
-                               unsigned int channel_in,
-                               bool normalize_in = true) const
-  { ACE_ASSERT (X_);
-    ACE_ASSERT (slot_in > 0 && slot_in < slots_);
-    ACE_ASSERT (channel_in < channels_);
-    return (normalize_in ? std::sqrt (std::norm (X_[channel_in][slot_in])) / sqrtSlots_
-                         : std::sqrt (std::norm (X_[channel_in][slot_in])));
-  }
+  //inline ValueType Magnitude2 (unsigned int slot_in,
+  //                             unsigned int channel_in,
+  //                             bool normalize_in = true) const
+  //{ ACE_ASSERT (X_);
+  //  ACE_ASSERT (slot_in > 0 && slot_in < slots_);
+  //  ACE_ASSERT (channel_in < channels_);
+  //  return (normalize_in ? std::sqrt (std::norm (X_[channel_in][slot_in])) / sqrtSlots_
+  //                       : std::sqrt (std::norm (X_[channel_in][slot_in])));
+  //}
 
   std::vector<ValueType> Spectrum (int = -1,      // channel# (-1: all)
                                    bool = false); // normalize values ?

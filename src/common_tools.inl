@@ -39,17 +39,17 @@ Common_Tools::min (unsigned int numberOfBytes_in,
   switch (numberOfBytes_in)
   {
     case 1:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int8_t>::min ()
-                                                 : std::numeric_limits<uint8_t>::min ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT8>::min ()
+                                                 : std::numeric_limits<ACE_UINT8>::min ());
     case 2:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int16_t>::min ()
-                                                 : std::numeric_limits<uint16_t>::min ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT16>::min ()
+                                                 : std::numeric_limits<ACE_UINT16>::min ());
     case 4:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int32_t>::min ()
-                                                 : std::numeric_limits<uint32_t>::min ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT32>::min ()
+                                                 : std::numeric_limits<ACE_UINT32>::min ());
     case 8:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int64_t>::min ()
-                                                 : std::numeric_limits<uint64_t>::min ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT64>::min ()
+                                                 : std::numeric_limits<ACE_UINT64>::min ());
     default:
     {
       ACE_DEBUG ((LM_ERROR,
@@ -59,8 +59,8 @@ Common_Tools::min (unsigned int numberOfBytes_in,
     }
   } // end SWITCH
 
-  return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int64_t>::min ()
-                                             : std::numeric_limits<uint64_t>::min ());
+  return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT64>::min ()
+                                             : std::numeric_limits<ACE_UINT64>::min ());
 }
 
 template <typename ValueType>
@@ -73,17 +73,17 @@ Common_Tools::max (unsigned int numberOfBytes_in,
   switch (numberOfBytes_in)
   {
     case 1:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int8_t>::max ()
-                                                 : std::numeric_limits<uint8_t>::max ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT8>::max ()
+                                                 : std::numeric_limits<ACE_UINT8>::max ());
     case 2:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int16_t>::max ()
-                                                 : std::numeric_limits<uint16_t>::max ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT16>::max ()
+                                                 : std::numeric_limits<ACE_UINT16>::max ());
     case 4:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int32_t>::max ()
-                                                 : std::numeric_limits<uint32_t>::max ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT32>::max ()
+                                                 : std::numeric_limits<ACE_UINT32>::max ());
     case 8:
-      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int64_t>::max ()
-                                                 : std::numeric_limits<uint64_t>::max ());
+      return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT64>::max ()
+                                                 : std::numeric_limits<ACE_UINT64>::max ());
     default:
     {
       ACE_DEBUG ((LM_ERROR,
@@ -93,8 +93,8 @@ Common_Tools::max (unsigned int numberOfBytes_in,
     }
   } // end SWITCH
 
-  return static_cast<ValueType> (isSigned_in ? std::numeric_limits<int64_t>::max ()
-                                             : std::numeric_limits<uint64_t>::max ());
+  return static_cast<ValueType> (isSigned_in ? std::numeric_limits<ACE_INT64>::max ()
+                                             : std::numeric_limits<ACE_UINT64>::max ());
 }
 
 template <typename ValueType>

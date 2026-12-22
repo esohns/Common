@@ -250,7 +250,7 @@ Common_Math_FFT_T<ValueType,
 //    for (unsigned int j = 0; j < channels_; ++j)
 //      for (unsigned int i = 1; i < halfSlots_; ++i)
 //      {
-//        ValueType magnitude = std::sqrt (std::norm (X_[j][i]));
+//        ValueType magnitude = std::abs (X_[j][i]);
 //        temp = std::max (temp, magnitude);
 //      } // end FOR
 //  } // end IF
@@ -258,7 +258,7 @@ Common_Math_FFT_T<ValueType,
 //  {
 //    for (unsigned int i = 1; i < halfSlots_; ++i)
 //    {
-//      ValueType magnitude = std::sqrt (std::norm (X_[channel_in][i]));
+//      ValueType magnitude = std::abs (X_[channel_in][i]);
 //      temp = std::max (temp, magnitude);
 //    } // end FOR
 //  } // end ELSE

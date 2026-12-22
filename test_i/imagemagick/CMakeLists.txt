@@ -21,16 +21,16 @@ include_directories (${CMAKE_CURRENT_BINARY_DIR}/..)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 ############## next target ###############
-set (imagemagick_EXE_SRCS
+set (EXECUTABLE imagemagick)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
      test_i.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-set (EXECUTABLE imagemagick)
 add_executable (${EXECUTABLE}
                 EXCLUDE_FROM_ALL
-                ${imagemagick_EXE_SRCS})
+                ${${EXECUTABLE}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
 
 ############## definitions ###############

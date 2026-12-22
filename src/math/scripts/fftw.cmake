@@ -5,7 +5,7 @@ if (UNIX)
   message (STATUS "found fftw")
   set (FFTW_FOUND TRUE)
  else ()
-  pkg_check_modules (PKG_FFTW fftw3f)
+  pkg_check_modules (PKG_FFTW fftw3 fftw3f)
   if (PKG_FFTW_FOUND)
    message (STATUS "found fftw")
    set (FFTW_FOUND TRUE)
@@ -26,15 +26,20 @@ elseif (WIN32)
  endif (VCPKG_USE)
  if (NOT FFTW_FOUND)
   find_library (FFTW_LIBRARY
+                NAMES libfftw3-3.lib
+                PATHS "$ENV{LIB_ROOT}"
+                PATH_SUFFIXES fftw
+                NO_DEFAULT_PATH)
+  find_library (FFTWF_LIBRARY
                 NAMES libfftw3f-3.lib
                 PATHS "$ENV{LIB_ROOT}"
                 PATH_SUFFIXES fftw
                 NO_DEFAULT_PATH)
-  if (FFTW_LIBRARY)
+  if (FFTW_LIBRARY AND FFTWF_LIBRARY)
    message (STATUS "found fftw")
    set (FFTW_FOUND TRUE)
    set (FFTW_INCLUDE_DIRS "$ENV{LIB_ROOT}/fftw")
-   set (FFTW_LIBRARIES ${FFTW_LIBRARY})
+   set (FFTW_LIBRARIES "${FFTW_LIBRARY};${FFTWF_LIBRARY}")
    set (FFTW_LIB_DIR "$ENV{LIB_ROOT}/fftw")
   else ()
    message (WARNING "could not find fftw, continuing")

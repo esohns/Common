@@ -40,20 +40,21 @@ add_library (${PROJECT_NAME} STATIC "")
 if (UNIX)
  if (LIBCAP_SUPPORT)
   target_include_directories (${PROJECT_NAME} PUBLIC
-                              $<BUILD_INTERFACE:${PKG_LIBCAP_INCLUDE_DIRS}>)
+                              ${PKG_LIBCAP_INCLUDE_DIRS})
  endif (LIBCAP_SUPPORT)
 
  if (LIBSYSFS_SUPPORT)
   target_include_directories (${PROJECT_NAME} PUBLIC
-                              $<BUILD_INTERFACE:${PKG_LIBSYSFS_INCLUDE_DIRS}>)
+                              ${PKG_LIBSYSFS_INCLUDE_DIRS})
  endif (LIBSYSFS_SUPPORT)
 endif (UNIX)
 
 target_include_directories (${PROJECT_NAME} PUBLIC
-                            $<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>)
+                            ${ACE_INCLUDE_DIR})
 
 target_include_directories (${PROJECT_NAME} PUBLIC
-                            $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}>)
+                            $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}>
+                            $<INSTALL_INTERFACE:${INSTALL_INCLUDE_DIR}>)
 if (WIN32)
  target_include_directories (${PROJECT_NAME} PUBLIC
                              $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>)
@@ -152,12 +153,6 @@ target_precompile_headers (${PROJECT_NAME}
 if (WIN32)
  add_dependencies (${PROJECT_NAME} ${PROJECT_NAME}Error)
 endif (WIN32)
-#add_dependencies (${PROJECT_NAME} ${PROJECT_NAME}Timer)
-
-#set_target_properties (${PROJECT_NAME} PROPERTIES
-#                       DEFINE_SYMBOL COMMON_BUILD_DLL)
-#set_target_properties (${PROJECT_NAME} PROPERTIES
-#                       VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO} SOVERSION 1)
 
 if (UNIX)
  if (HAVE_POSIX_AIO)
@@ -176,18 +171,13 @@ if (UNIX)
   target_link_libraries (${PROJECT_NAME} PUBLIC ${X11_LIBRARIES})
  endif (X11_SUPPORT)
 elseif (WIN32)
-# target_link_libraries (${PROJECT_NAME} PUBLIC Dbghelp.lib)
  target_link_libraries (${PROJECT_NAME} PUBLIC Quartz.lib)
  target_link_libraries (${PROJECT_NAME} PUBLIC Secur32.lib)
  target_link_libraries (${PROJECT_NAME} PUBLIC Userenv.lib)
-
-# target_link_libraries (${PROJECT_NAME} PUBLIC WinMM.lib)
 endif ()
 target_link_libraries (${PROJECT_NAME} PUBLIC ${ACE_LIBRARY})
 
 target_link_libraries (${PROJECT_NAME} PUBLIC ${PROJECT_NAME}Error)
-#target_link_libraries (${PROJECT_NAME} PUBLIC ${PROJECT_NAME}Signal)
-#target_link_libraries (${PROJECT_NAME} PUBLIC ${PROJECT_NAME}UI)
 
 ##########################################
 
