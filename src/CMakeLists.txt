@@ -31,8 +31,6 @@ if (UNIX)
    add_definitions (-DLIBSYSFS_SUPPORT)
   endif (LIBSYSFS_SUPPORT)
  endif (PKG_LIBSYSFS_FOUND)
-
-# add_link_options ("LINKER:--as-needed")
 endif (UNIX)
 
 add_library (${PROJECT_NAME} STATIC "")
@@ -50,7 +48,7 @@ if (UNIX)
 endif (UNIX)
 
 target_include_directories (${PROJECT_NAME} PUBLIC
-                            ${ACE_INCLUDE_DIR})
+                            $<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>)
 
 target_include_directories (${PROJECT_NAME} PUBLIC
                             $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}>

@@ -222,7 +222,7 @@ do_work ()
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-  // 1. Initialize SDL2 video and audio capture
+  // 1. Initialize SDL video and audio capture
   if (SDL_Init (SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
   {
     ACE_DEBUG ((LM_ERROR,
@@ -237,8 +237,11 @@ do_work ()
   capture_spec.format = AUDIO_S16SYS;
   capture_spec.channels = 1;
   capture_spec.samples = FFT_SIZE;
-  SDL_AudioDeviceID capture_device =
-    SDL_OpenAudioDevice (NULL, SDL_TRUE, &capture_spec, NULL, 0);
+  SDL_AudioDeviceID capture_device = SDL_OpenAudioDevice (NULL,
+                                                          SDL_TRUE,
+                                                          &capture_spec,
+                                                          NULL,
+                                                          0);
   if (capture_device == 0)
   {
     ACE_DEBUG ((LM_ERROR,
@@ -250,7 +253,7 @@ do_work ()
   SDL_PauseAudioDevice (capture_device, 0);
 
   SDL_Window* window =
-    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("SDL Audio Waterfall Plot (Right-to-Left)"),
+    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("SDL Audio Waterfall Plot"),
                       SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                       WIDTH, HEIGHT,
                       SDL_WINDOW_SHOWN);
@@ -264,9 +267,9 @@ do_work ()
                                             WIDTH, HEIGHT);
   ACE_ASSERT (texture);
 
-  ACE_UINT32* pixels =
-    reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
-  ACE_ASSERT (pixels);
+  //ACE_UINT32* pixels = NULL;
+  //  reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
+  //ACE_ASSERT (pixels);
 
   // Precompute Y-to-FFT-bin lookup table for fast rendering
   int y_bin_map[HEIGHT];
@@ -347,9 +350,13 @@ do_work ()
     } // end FOR
 
     // 4. Shift entire 2D pixel buffer left by 1 pixel
+    void* pixels = NULL;
+    int pitch = 0;
+    SDL_LockTexture (texture, NULL, &pixels, &pitch);
+    ACE_ASSERT (pixels && pitch);
     for (int y = 0; y < HEIGHT; y++)
     {
-      ACE_UINT32* row = &pixels[y * WIDTH];
+      ACE_UINT32* row = &reinterpret_cast<ACE_UINT32*> (pixels)[y * WIDTH];
       ACE_OS::memmove (row, row + 1, (WIDTH - 1) * sizeof (ACE_UINT32));
 
       // Draw newest frequency slice on the far-right column (WIDTH - 1)
@@ -357,9 +364,10 @@ do_work ()
       double norm_db = (magnitudes_db[bin] - MIN_DB) / (MAX_DB - MIN_DB);
       row[WIDTH - 1] = intensity_to_argb (norm_db);
     } // end FOR
+    SDL_UnlockTexture (texture);
 
     // 5. Render updated texture to screen
-    SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
+    //SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
     SDL_RenderClear (renderer);
     SDL_RenderCopy (renderer, texture, NULL, NULL);
     SDL_RenderPresent (renderer);
@@ -371,7 +379,7 @@ do_work ()
   fftw_destroy_plan (plan);
   fftw_free (in);
   fftw_free (out);
-  free (pixels);
+  //free (pixels);
   SDL_DestroyTexture (texture);
   SDL_DestroyRenderer (renderer);
   SDL_DestroyWindow (window);
