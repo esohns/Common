@@ -201,7 +201,7 @@ Common_Math_FFT_T<ValueType,
   //if (unlikely (normalize_in))
   //  ComputeMaxValue (-1);
 
-  result_a.resize (halfSlots_ - 1);
+  result_a.resize (halfSlots_ - 1, 0);
   ValueType value;
   if (likely (channel_in == -1))
   {

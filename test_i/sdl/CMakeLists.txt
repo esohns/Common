@@ -65,7 +65,7 @@ install (TARGETS ${EXECUTABLE}
 ################ launchers ###############
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
- set (COMMAND "arecord -f S16_LE -c 1 -r 44100 -t raw | ${COMMAND}")
+# set (COMMAND "arecord -f S16_LE -c 1 -r 44100 -t raw | ${COMMAND}")
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS "l -t"

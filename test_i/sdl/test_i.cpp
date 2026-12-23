@@ -222,17 +222,35 @@ do_work ()
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-  // 1. Initialize SDL2 Window & Texture
-  if (SDL_Init (SDL_INIT_VIDEO) != 0)
+  // 1. Initialize SDL2 video and audio capture
+  if (SDL_Init (SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to SDL_Init(SDL_INIT_VIDEO): \"%s\", returning\n"),
+                ACE_TEXT ("failed to SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO): \"%s\", returning\n"),
                 ACE_TEXT (SDL_GetError ())));
     return;
   } // end IF
 
+  struct SDL_AudioSpec capture_spec;
+  SDL_zero (capture_spec);
+  capture_spec.freq = SAMPLE_RATE;
+  capture_spec.format = AUDIO_S16SYS;
+  capture_spec.channels = 1;
+  capture_spec.samples = FFT_SIZE;
+  SDL_AudioDeviceID capture_device =
+    SDL_OpenAudioDevice (NULL, SDL_TRUE, &capture_spec, NULL, 0);
+  if (capture_device == 0)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to open SDL audio capture device: \"%s\", returning\n"),
+                ACE_TEXT (SDL_GetError ())));
+    SDL_Quit ();
+    return;
+  } // end IF
+  SDL_PauseAudioDevice (capture_device, 0);
+
   SDL_Window* window =
-    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("C Audio Waterfall Plot (Right-to-Left)"),
+    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("SDL Audio Waterfall Plot (Right-to-Left)"),
                       SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                       WIDTH, HEIGHT,
                       SDL_WINDOW_SHOWN);
@@ -271,24 +289,48 @@ do_work ()
 
   int running = 1;
   SDL_Event event;
-  // 3. Main Processing & Sweep Loop
+  // 3. Capture, process, and render audio in real time
   while (running)
   {
-    while (SDL_PollEvent (&event))
+    size_t bytes_captured = 0;
+    while (running && bytes_captured < sizeof (ACE_INT16[FFT_SIZE]))
     {
-      if (event.type == SDL_QUIT) running = 0;
+      while (SDL_PollEvent (&event))
+      {
+        if (event.type == SDL_QUIT) running = 0;
+      } // end WHILE
+      if (!running)
+        break;
+
+      //size_t samples_read =
+      //  ACE_OS::fread (pcm_buffer, sizeof (ACE_INT16), FFT_SIZE, stdin);
+      //if (samples_read < FFT_SIZE)
+      //{
+      //  // If stdin ends or pauses, fill remaining with silence
+      //  ACE_OS::memset (pcm_buffer + samples_read, 0, (FFT_SIZE - samples_read) * sizeof (ACE_INT16));
+      //} // end IF
+      //bytes_captured = sizeof (ACE_INT16[FFT_SIZE]);
+
+      Uint32 queued_bytes = SDL_GetQueuedAudioSize (capture_device);
+      if (queued_bytes == 0)
+      {
+        SDL_Delay (1);
+        continue;
+      } // end IF
+
+      size_t bytes_remaining = sizeof (ACE_INT16[FFT_SIZE]) - bytes_captured;
+      Uint32 bytes_to_read =
+        std::min (queued_bytes, static_cast<Uint32> (bytes_remaining));
+      Uint32 bytes_read =
+        SDL_DequeueAudio (capture_device,
+                          reinterpret_cast<Uint8*> (pcm_buffer) + bytes_captured,
+                          bytes_to_read);
+      bytes_captured += bytes_read;
     } // end WHILE
+    if (!running)
+      break;
 
-    // Read one chunk of 16-bit mono PCM audio from stdin
-    size_t samples_read =
-      ACE_OS::fread (pcm_buffer, sizeof (ACE_INT16), FFT_SIZE, stdin);
-    if (samples_read < FFT_SIZE)
-    {
-      // If stdin ends or pauses, fill remaining with silence
-      ACE_OS::memset (pcm_buffer + samples_read, 0, (FFT_SIZE - samples_read) * sizeof (ACE_INT16));
-    } // end IF
-
-    // Apply Hann window and normalize int16 [-32768, 32767] -> [-1.0, 1.0]
+    // Apply Hann window and normalize ACE_INT16 [-32768, 32767] -> [-1.0, 1.0]
     for (int i = 0; i < FFT_SIZE; i++)
       in[i] = ((double)pcm_buffer[i] / 32768.0) * window_fn[i];
 
@@ -324,6 +366,8 @@ do_work ()
   } // end WHILE
 
   // Cleanup
+  SDL_PauseAudioDevice (capture_device, 1);
+  SDL_CloseAudioDevice (capture_device);
   fftw_destroy_plan (plan);
   fftw_free (in);
   fftw_free (out);
