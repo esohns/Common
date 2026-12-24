@@ -17,6 +17,9 @@ include (libtorch)
 
 include (llama)
 
+set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../src/ui/scripts")
+include (webkit)
+
 include (ACE)
 
 option (BUILD_TEST_I "build test_i" OFF)
@@ -267,6 +270,9 @@ if (BUILD_TEST_I)
  endif (CURSES_SUPPORT)
  if (GTK_SUPPORT)
   add_dependencies (test_i gtk gtk_2 gtk_3)
+  if (WEBKIT_SUPPORT)
+   add_dependencies (test_i gtk_4)
+  endif (WEBKIT_SUPPORT)
  endif (GTK_SUPPORT)
  if (QT_SUPPORT)
   add_dependencies (test_i qt qt_2)

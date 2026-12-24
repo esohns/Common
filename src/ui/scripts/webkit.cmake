@@ -1,0 +1,27 @@
+set (WEBKIT_SUPPORT_DEFAULT ON)
+if (UNIX)
+ include (FindPkgConfig)
+ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
+  include (OS)
+# *NOTE*: (on Ubuntu,) libwayland does not come with pkg-config support
+  if (${LSB_RELEASE_ID_SHORT} MATCHES "Ubuntu")
+   pkg_check_modules (PKG_WEBKIT webkit2gtk-4.1) # Ubuntu
+  else ()
+   pkg_check_modules (PKG_WEBKIT webkit2gtk-4.1) # Fedora
+  endif ()
+ else ()
+  pkg_check_modules (PKG_WEBKIT webkit2gtk-4.1)
+ endif (CMAKE_SYSTEM_NAME MATCHES "Linux")
+ if (PKG_WEBKIT_FOUND)
+  set (WEBKIT_FOUND TRUE)
+  set (WEBKIT_INCLUDE_DIRS "${PKG_WEBKIT_INCLUDE_DIRS}")
+  set (WEBKIT_LIBRARIES "${PKG_WEBKIT_LIBRARIES}")
+ endif (PKG_WEBKIT_FOUND)
+endif (UNIX)
+
+if (WEBKIT_FOUND)
+ option (WEBKIT_SUPPORT "enable webkit support" ${WEBKIT_SUPPORT_DEFAULT})
+ if (WEBKIT_SUPPORT)
+  add_definitions (-DWEBKIT_SUPPORT)
+ endif (WEBKIT_SUPPORT)
+endif (WEBKIT_FOUND)

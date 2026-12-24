@@ -287,10 +287,11 @@ do_work ()
   for (int i = 0; i < FFT_SIZE; i++)
     window_fn[i] = 0.5 * (1.0 - std::cos(2.0 * M_PI * i / (FFT_SIZE - 1)));
 
-  ACE_INT16 pcm_buffer[FFT_SIZE];
-  double magnitudes_db[NUM_BINS];
+  ACE_INT16 pcm_buffer_a[FFT_SIZE];
+  double magnitudes_db_a[NUM_BINS];
 
   int running = 1;
+  int result;
   SDL_Event event;
   // 3. Capture, process, and render audio in real time
   while (running)
@@ -326,7 +327,7 @@ do_work ()
         std::min (queued_bytes, static_cast<Uint32> (bytes_remaining));
       Uint32 bytes_read =
         SDL_DequeueAudio (capture_device,
-                          reinterpret_cast<Uint8*> (pcm_buffer) + bytes_captured,
+                          reinterpret_cast<Uint8*> (pcm_buffer_a) + bytes_captured,
                           bytes_to_read);
       bytes_captured += bytes_read;
     } // end WHILE
@@ -335,7 +336,7 @@ do_work ()
 
     // Apply Hann window and normalize ACE_INT16 [-32768, 32767] -> [-1.0, 1.0]
     for (int i = 0; i < FFT_SIZE; i++)
-      in[i] = ((double)pcm_buffer[i] / 32768.0) * window_fn[i];
+      in[i] = ((double)pcm_buffer_a[i] / 32768.0) * window_fn[i];
 
     // Execute FFT
     fftw_execute (plan);
@@ -346,14 +347,14 @@ do_work ()
       double re = out[i][0];
       double im = out[i][1];
       double mag = std::sqrt (re * re + im * im) / (FFT_SIZE / 2.0);
-      magnitudes_db[i] = 20.0 * std::log10 (mag + 1e-12);
+      magnitudes_db_a[i] = 20.0 * std::log10 (mag + 1e-12);
     } // end FOR
 
     // 4. Shift entire 2D pixel buffer left by 1 pixel
     void* pixels = NULL;
     int pitch = 0;
-    SDL_LockTexture (texture, NULL, &pixels, &pitch);
-    ACE_ASSERT (pixels && pitch);
+    result = SDL_LockTexture (texture, NULL, &pixels, &pitch);
+    ACE_ASSERT (!result && pixels && pitch);
     for (int y = 0; y < HEIGHT; y++)
     {
       ACE_UINT32* row = &reinterpret_cast<ACE_UINT32*> (pixels)[y * WIDTH];
@@ -361,15 +362,18 @@ do_work ()
 
       // Draw newest frequency slice on the far-right column (WIDTH - 1)
       int bin = y_bin_map[y];
-      double norm_db = (magnitudes_db[bin] - MIN_DB) / (MAX_DB - MIN_DB);
+      double norm_db = (magnitudes_db_a[bin] - MIN_DB) / (MAX_DB - MIN_DB);
       row[WIDTH - 1] = intensity_to_argb (norm_db);
     } // end FOR
     SDL_UnlockTexture (texture);
 
     // 5. Render updated texture to screen
-    //SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
-    SDL_RenderClear (renderer);
-    SDL_RenderCopy (renderer, texture, NULL, NULL);
+    //result = SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
+    //ACE_ASSERT (!result);
+    result = SDL_RenderClear (renderer);
+    ACE_ASSERT (!result);
+    result = SDL_RenderCopy (renderer, texture, NULL, NULL);
+    ACE_ASSERT (!result);
     SDL_RenderPresent (renderer);
   } // end WHILE
 

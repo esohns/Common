@@ -36,6 +36,7 @@
 #define TEST_I_UI_GTK_COMBOBOX_SOURCE_NAME             "combobox_source"
 #define TEST_I_UI_GTK_COMBOBOX_SOURCE_2_NAME           "combobox_source_2"
 #define TEST_I_UI_GTK_DIALOG_ABOUT_NAME                "dialog_about"
+#define TEST_I_UI_GTK_DIALOG_BOX_NAME                  "dialog_box"
 #define TEST_I_UI_GTK_DIALOG_MAIN_NAME                 "dialog_main"
 #define TEST_I_UI_GTK_DRAWINGAREA_NAME                 "drawingarea"
 #define TEST_I_UI_GTK_FILECHOOSERBUTTON_SAVE_NAME      "filechooserbutton_save"

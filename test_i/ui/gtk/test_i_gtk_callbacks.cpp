@@ -145,7 +145,7 @@ idle_initialize_UI_cb (gpointer userData_in)
     return G_SOURCE_REMOVE;
   } // end IF
   gtk_cell_layout_pack_start (GTK_CELL_LAYOUT (combo_box_p), cell_renderer_p,
-                              true);
+                              TRUE);
   // *NOTE*: cell_renderer_p does not need to be g_object_unref()ed because it
   //         is GInitiallyUnowned and the floating reference has been
   //         passed to combo_box_p by the gtk_cell_layout_pack_start() call
@@ -401,10 +401,9 @@ idle_finalize_UI_cb (gpointer userData_in)
 gboolean
 idle_update_progress_cb (gpointer userData_in)
 {
-  struct Common_UI_GTK_ProgressData* data_p =
-      static_cast<struct Common_UI_GTK_ProgressData*> (userData_in);
-
   // sanity check(s)
+  struct Common_UI_GTK_ProgressData* data_p =
+    static_cast<struct Common_UI_GTK_ProgressData*> (userData_in);
   ACE_ASSERT (data_p);
   ACE_ASSERT (data_p->state);
 
@@ -858,7 +857,7 @@ combobox_source_2_changed_cb (GtkWidget* widget_in,
 #endif // ACE_WIN32 || ACE_WIN64
 } // combobox_source_2_changed_cb
 
-#if GTK_CHECK_VERSION(3,0,0)
+#if GTK_CHECK_VERSION (3,0,0)
 gboolean
 drawingarea_draw_cb (GtkWidget* widget_in,
                      cairo_t* context_in,
@@ -867,7 +866,7 @@ drawingarea_draw_cb (GtkWidget* widget_in,
   // sanity check(s)
   ACE_ASSERT (context_in);
   struct Common_UI_GTK_CBData* ui_cb_data_p =
-      static_cast<struct Common_UI_GTK_CBData*> (userData_in);
+    static_cast<struct Common_UI_GTK_CBData*> (userData_in);
   ACE_ASSERT (ui_cb_data_p);
 
   GtkAllocation allocation_s;
@@ -1061,7 +1060,7 @@ drawingarea_expose_event_cb (GtkWidget* widget_in,
 
   return TRUE; // do NOT propagate the event
 }
-#endif // GTK_CHECK_VERSION(3,0,0)
+#endif // GTK_CHECK_VERSION (3,0,0)
 
 gboolean
 drawingarea_configure_event_cb (GtkWidget* window_in,

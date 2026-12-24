@@ -5,17 +5,26 @@ if (GTKGL_SUPPORT)
  include (glew)
  include (glm)
  include (assimp)
+
  set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../../src/image/scripts")
  include (png)
 endif (GTKGL_SUPPORT)
+
 include (ffmpeg)
-#include (ImageMagick)
+
+set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../../src/ui/scripts")
+include (webkit)
 
 ############## includes ###############
 if (GLUT_SUPPORT)
  include_directories (${GLUT_INCLUDE_DIRS})
 endif (GLUT_SUPPORT)
+
 include_directories (${GTK_INCLUDE_DIRS})
+
+if (WEBKIT_SUPPORT)
+ include_directories (${WEBKIT_INCLUDE_DIRS})
+endif (WEBKIT_SUPPORT)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../src/gl)
@@ -28,8 +37,6 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../src/ui/gtk)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
 include_directories (${CMAKE_CURRENT_BINARY_DIR}/../../..)
-
-#link_directories (${GTK_LIB_DIRS})
 
 ############## next target ###############
 set (EXECUTABLE gtk)
@@ -98,6 +105,14 @@ add_executable (${EXECUTABLE_2}
 set_property (TARGET ${EXECUTABLE_2} PROPERTY FOLDER "test_i")
 
 if (UNIX)
+ if (CMAKE_COMPILER_IS_GNUCXX)
+  target_link_options (${EXECUTABLE_2} PUBLIC "-rdynamic")
+ else ()
+  target_link_options (${EXECUTABLE_2} PUBLIC "-Wl,--export-dynamic")
+ endif (CMAKE_COMPILER_IS_GNUCXX)
+endif (UNIX)
+
+if (UNIX)
  target_link_libraries (${EXECUTABLE_2} PUBLIC X11)
  target_link_libraries (${EXECUTABLE_2} PUBLIC GL)
 elseif (WIN32)
@@ -116,7 +131,7 @@ target_link_libraries (${EXECUTABLE_2} PUBLIC CommonUI_GTK)
 
 # add PCH
 target_precompile_headers (${EXECUTABLE_2}
-                           PRIVATE stdafx.h)
+                           REUSE_FROM ${EXECUTABLE})
 
 ############## next target ###############
 set (EXECUTABLE_3 gtk_3)
@@ -133,6 +148,14 @@ add_executable (${EXECUTABLE_3}
                 EXCLUDE_FROM_ALL
                 ${${EXECUTABLE_3}_EXE_SRCS})
 set_property (TARGET ${EXECUTABLE_3} PROPERTY FOLDER "test_i")
+
+if (UNIX)
+ if (CMAKE_COMPILER_IS_GNUCXX)
+  target_link_options (${EXECUTABLE_3} PUBLIC "-rdynamic")
+ else ()
+  target_link_options (${EXECUTABLE_3} PUBLIC "-Wl,--export-dynamic")
+ endif (CMAKE_COMPILER_IS_GNUCXX)
+endif (UNIX)
 
 if (UNIX)
  target_link_libraries (${EXECUTABLE_3} PUBLIC X11)
@@ -154,7 +177,56 @@ target_link_libraries (${EXECUTABLE_3} PUBLIC CommonUI_GTK)
 
 # add PCH
 target_precompile_headers (${EXECUTABLE_3}
-                           PRIVATE stdafx.h)
+                           REUSE_FROM ${EXECUTABLE})
+
+############## next target ###############
+if (WEBKIT_SUPPORT)
+ set (EXECUTABLE_4 gtk_4)
+ set (${EXECUTABLE_4}_EXE_SRCS
+      #     stdafx.cpp
+      stdafx.h
+      test_i_4.cpp
+      test_i_gtk_callbacks.cpp
+      test_i_gtk_callbacks.h
+      test_i_gtk_defines.h)
+
+#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
+ add_executable (${EXECUTABLE_4}
+                 EXCLUDE_FROM_ALL
+                 ${${EXECUTABLE_4}_EXE_SRCS})
+ set_property (TARGET ${EXECUTABLE_4} PROPERTY FOLDER "test_i")
+
+ if (UNIX)
+  if (CMAKE_COMPILER_IS_GNUCXX)
+   target_link_options (${EXECUTABLE_4} PUBLIC "-rdynamic")
+  else ()
+   target_link_options (${EXECUTABLE_4} PUBLIC "-Wl,--export-dynamic")
+  endif (CMAKE_COMPILER_IS_GNUCXX)
+ endif (UNIX)
+
+ target_link_libraries (${EXECUTABLE_4} PUBLIC ${WEBKIT_LIBRARIES})
+
+ if (UNIX)
+  target_link_libraries (${EXECUTABLE_4} PUBLIC X11)
+  target_link_libraries (${EXECUTABLE_4} PUBLIC GL)
+ elseif (WIN32)
+  target_link_libraries (${EXECUTABLE_4} PUBLIC OpenGL32)
+ endif (UNIX)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC ${GTK_LIBRARIES})
+
+ target_link_libraries (${EXECUTABLE_4} PUBLIC ${ACE_LIBRARY})
+
+ target_link_libraries (${EXECUTABLE_4} PUBLIC Common)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC CommonLog)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC CommonOpenGL)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC CommonTimer)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC CommonUI)
+ target_link_libraries (${EXECUTABLE_4} PUBLIC CommonUI_GTK)
+
+# add PCH
+ target_precompile_headers (${EXECUTABLE_4}
+                            REUSE_FROM ${EXECUTABLE})
+endif (WEBKIT_SUPPORT)
 
 set (ui_definition_file "")
 if (GTK4_USE)
@@ -267,34 +339,40 @@ if (UNIX)
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GTK_LIB_PATH}
                                               ${ACE_LIB_PATH}
-                         WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/../test_i/ui/gtk
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
                          ENVIRONMENT ${ENVIRONMENT})
 
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_2}" COMMAND_2)
  create_target_launcher (${EXECUTABLE_2}
+                         COMMAND ${COMMAND_2}
                          ARGS ${ARGS}
  #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GTK_LIB_PATH}
-                                              ${LIBXML2_LIB_PATH}
-                                              ${ASSIMP_LIB_PATH}
-                                              ${FFMPEG_LIB_PATH}
-                                              ${IMAGEMAGICK_LIB_PATH}
-                                              ${LIBGLADE_LIB_PATH}
                                               ${ACE_LIB_PATH}
-                         WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/../test_i/ui/gtk
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
                          ENVIRONMENT ${ENVIRONMENT})
 
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_3}" COMMAND_3)
  create_target_launcher (${EXECUTABLE_3}
+                         COMMAND ${COMMAND_3}
                          ARGS ${ARGS}
  #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GTK_LIB_PATH}
-                                              ${LIBXML2_LIB_PATH}
-                                              ${ASSIMP_LIB_PATH}
-                                              ${FFMPEG_LIB_PATH}
-                                              ${IMAGEMAGICK_LIB_PATH}
-                                              ${LIBGLADE_LIB_PATH}
                                               ${ACE_LIB_PATH}
-                         WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/../test_i/ui/gtk
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
                          ENVIRONMENT ${ENVIRONMENT})
+
+ if (WEBKIT_SUPPORT)
+  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_4}" COMMAND_4)
+  create_target_launcher (${EXECUTABLE_4}
+                          COMMAND ${COMMAND_4}
+                          ARGS ${ARGS}
+#                         FORWARD_ARGS
+                          RUNTIME_LIBRARY_DIRS ${GTK_LIB_PATH}
+                                               ${ACE_LIB_PATH}
+                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
+                          ENVIRONMENT ${ENVIRONMENT})
+ endif (WEBKIT_SUPPORT)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
@@ -385,3 +463,12 @@ add_test (NAME ${EXECUTABLE_3}_test
 set_tests_properties (${EXECUTABLE_3}_test
                       PROPERTIES
                       ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
+
+if (WEBKIT_SUPPORT)
+ add_test (NAME ${EXECUTABLE_4}_test
+           COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE_4}
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk)
+ set_tests_properties (${EXECUTABLE_4}_test
+                       PROPERTIES
+                       ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
+endif (WEBKIT_SUPPORT)
