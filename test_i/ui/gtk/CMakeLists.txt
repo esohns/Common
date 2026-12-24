@@ -13,6 +13,7 @@ endif (GTKGL_SUPPORT)
 include (ffmpeg)
 
 set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../../src/ui/scripts")
+include (cef)
 include (webkit)
 
 ############## includes ###############
@@ -22,6 +23,12 @@ endif (GLUT_SUPPORT)
 
 include_directories (${GTK_INCLUDE_DIRS})
 
+if (CEF_SUPPORT)
+ set (CMAKE_CXX_STANDARD 20)
+ set (CMAKE_CXX_STANDARD_REQUIRED YES)
+
+ include_directories (${CEF_INCLUDE_DIRS})
+endif (CEF_SUPPORT)
 if (WEBKIT_SUPPORT)
  include_directories (${WEBKIT_INCLUDE_DIRS})
 endif (WEBKIT_SUPPORT)
@@ -180,7 +187,7 @@ target_precompile_headers (${EXECUTABLE_3}
                            REUSE_FROM ${EXECUTABLE})
 
 ############## next target ###############
-if (WEBKIT_SUPPORT)
+if (WEBKIT_SUPPORT OR CEF_SUPPORT)
  set (EXECUTABLE_4 gtk_4)
  set (${EXECUTABLE_4}_EXE_SRCS
       #     stdafx.cpp
@@ -204,7 +211,12 @@ if (WEBKIT_SUPPORT)
   endif (CMAKE_COMPILER_IS_GNUCXX)
  endif (UNIX)
 
- target_link_libraries (${EXECUTABLE_4} PUBLIC ${WEBKIT_LIBRARIES})
+ if (CEF_SUPPORT)
+  target_link_libraries (${EXECUTABLE_4} PUBLIC ${CEF_LIBRARIES})
+ endif (CEF_SUPPORT)
+ if (WEBKIT_SUPPORT)
+  target_link_libraries (${EXECUTABLE_4} PUBLIC ${WEBKIT_LIBRARIES})
+ endif (WEBKIT_SUPPORT)
 
  if (UNIX)
   target_link_libraries (${EXECUTABLE_4} PUBLIC X11)
@@ -226,7 +238,7 @@ if (WEBKIT_SUPPORT)
 # add PCH
  target_precompile_headers (${EXECUTABLE_4}
                             REUSE_FROM ${EXECUTABLE})
-endif (WEBKIT_SUPPORT)
+endif (WEBKIT_SUPPORT OR CEF_SUPPORT)
 
 set (ui_definition_file "")
 if (GTK4_USE)
@@ -439,6 +451,29 @@ elseif (WIN32)
                                               ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
                          ENVIRONMENT ${ENVIRONMENT})
+
+ if (CEF_SUPPORT)
+  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_4}.exe" COMMAND_4)
+  string (REPLACE "\\" "\\\\" COMMAND_4 ${COMMAND_4})
+  file (TO_CMAKE_PATH "${CEF_BIN_DIR}" CEF_BIN_PATH)
+  create_target_launcher (${EXECUTABLE_4}
+                          COMMAND ${COMMAND_4}
+                          ARGS ${ARGS}
+ #                         FORWARD_ARGS
+                          RUNTIME_LIBRARY_DIRS ${GLEW_LIB_PATH}
+                                               ${GTK_LIB_PATH}
+                                               ${LIBXML2_LIB_PATH}
+                                               ${ASSIMP_LIB_PATH}
+                                               ${PNG_LIB_PATH}
+                                               ${VCPKG_BIN_PATH}
+                                               ${FFMPEG_LIB_PATH}
+                                               ${IMAGEMAGICK_LIB_PATH}
+                                               ${LIBGLADE_LIB_PATH}
+                                               ${CEF_BIN_PATH}
+                                               ${ACE_LIB_PATH}
+                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/gtk
+                          ENVIRONMENT ${ENVIRONMENT})
+ endif (CEF_SUPPORT)
 endif ()
 
 ################ tests ###################

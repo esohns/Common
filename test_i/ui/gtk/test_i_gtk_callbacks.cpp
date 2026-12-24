@@ -293,10 +293,10 @@ idle_initialize_UI_cb (gpointer userData_in)
 #if GTK_CHECK_VERSION (4,0,0)
 #else
   gulong result_2 =
-      g_signal_connect (dialog_p,
-                        ACE_TEXT_ALWAYS_CHAR ("destroy"),
-                        G_CALLBACK (gtk_widget_destroyed),
-                        &dialog_p);
+    g_signal_connect (dialog_p,
+                      ACE_TEXT_ALWAYS_CHAR ("destroy"),
+                      G_CALLBACK (gtk_widget_destroyed),
+                      &dialog_p);
   ACE_ASSERT (result_2);
   ACE_UNUSED_ARG (result_2);
 #endif // GTK_CHECK_VERSION(4,0,0)
@@ -390,10 +390,12 @@ idle_initialize_UI_cb (gpointer userData_in)
 gboolean
 idle_finalize_UI_cb (gpointer userData_in)
 {
-  struct Common_UI_GTK_CBData* ui_cb_data_p =
-    static_cast<struct Common_UI_GTK_CBData*> (userData_in);
-  ACE_ASSERT (ui_cb_data_p);
-  ACE_UNUSED_ARG (ui_cb_data_p);
+  //struct Common_UI_GTK_CBData* ui_cb_data_p =
+  //  static_cast<struct Common_UI_GTK_CBData*> (userData_in);
+  //ACE_ASSERT (ui_cb_data_p);
+  //ACE_UNUSED_ARG (ui_cb_data_p);
+
+  gtk_main_quit ();
 
   return G_SOURCE_REMOVE;
 }
@@ -718,17 +720,23 @@ button_quit_clicked_cb (GtkWidget* widget_in,
 {
   ACE_UNUSED_ARG (widget_in);
 
+#if defined (CEF_SUPPORT)
   // sanity check(s)
-//  struct Common_UI_GTK_CBData* ui_cb_data_p =
-//    static_cast<struct Common_UI_GTK_CBData*> (userData_in);
-//  ACE_ASSERT (ui_cb_data_p);
+  struct Common_UI_GTK_CBData* ui_cb_data_p =
+    static_cast<struct Common_UI_GTK_CBData*> (userData_in);
+  ACE_ASSERT (ui_cb_data_p);
+  Common_UI_GTK_BuildersIterator_t iterator =
+    ui_cb_data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != ui_cb_data_p->UIState->builders.end ());
+  GtkBox* box_p =
+    GTK_BOX (gtk_builder_get_object ((*iterator).second.second,
+                                     ACE_TEXT_ALWAYS_CHAR (TEST_I_UI_GTK_DIALOG_BOX_NAME)));
+  ACE_ASSERT (box_p);
+  gtk_widget_destroy (GTK_WIDGET (box_p));
+#endif // CEF_SUPPORT
 
-#if GTK_CHECK_VERSION (4,0,0)
   COMMON_UI_GTK_MANAGER_SINGLETON::instance ()->stop (false, // wait for completion ?
                                                       true); // N/A
-#else
-  gtk_main_quit ();
-#endif // GTK_CHECK_VERSION(4,0,0)
 
   return FALSE;
 } // button_quit_clicked_cb

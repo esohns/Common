@@ -1,6 +1,17 @@
 #include "stdafx.h"
 
+#if defined (WEBKIT_SUPPORT)
 #include "webkit2/webkit2.h"
+#endif // WEBKIT_SUPPORT
+#if defined (CEF_SUPPORT)
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#include "gdk/gdkwin32.h"
+#endif // ACE_WIN32 || ACE_WIN64
+
+#include "include/cef_app.h"
+#include "include/cef_client.h"
+#include "include/cef_browser.h"
+#endif // CEF_SUPPORT
 
 #include <iostream>
 #include <string>
@@ -37,7 +48,113 @@
 //////////////////////////////////////////
 
 GtkEntry* entry = NULL;
+#if defined (WEBKIT_SUPPORT)
 WebKitWebView* web_view = NULL;
+#endif // WEBKIT_SUPPORT
+#if defined (CEF_SUPPORT)
+class SimpleApp;
+CefRefPtr<SimpleApp> g_app = nullptr;
+class SimpleClient;
+CefRefPtr<SimpleClient> g_client = nullptr;
+CefRefPtr<CefBrowser> g_browser = nullptr;
+
+class SimpleApp
+ : public CefApp
+ , public CefBrowserProcessHandler
+{
+ public:
+  CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler () override { return this; }
+
+  void OnBeforeCommandLineProcessing (const CefString& process_type,
+                                      CefRefPtr<CefCommandLine> command_line) override
+  {
+      // Optional: forces software rendering and avoids AMD DXVA/GPU driver probes
+      command_line->AppendSwitch("disable-gpu");
+      command_line->AppendSwitch("disable-gpu-compositing");
+  }
+
+  IMPLEMENT_REFCOUNTING (SimpleApp);
+};
+
+class SimpleClient
+ : public CefClient
+ , public CefLifeSpanHandler
+{
+ public:
+  CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
+
+  void OnAfterCreated (CefRefPtr<CefBrowser> browser) override
+  {
+    g_browser = browser;
+  }
+
+  void OnBeforeClose (CefRefPtr<CefBrowser> browser) override
+  {
+    g_browser = nullptr;
+  }
+
+  IMPLEMENT_REFCOUNTING (SimpleClient);
+};
+
+void
+on_drawing_area_realize_cb (GtkWidget* widget,
+                            gpointer data)
+{
+  GdkWindow* gdk_window = gtk_widget_get_window (widget);
+    
+  // Ensure the widget has its own native Win32 HWND rather than sharing its parent's
+  gdk_window_ensure_native (gdk_window);
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  HWND parent_hwnd = static_cast<HWND> (gdk_win32_window_get_handle (gdk_window));
+#endif // ACE_WIN32 || ACE_WIN64
+
+  GtkAllocation allocation;
+  gtk_widget_get_allocation (widget, &allocation);
+
+  CefRect rect (0, 0, allocation.width, allocation.height);
+  CefWindowInfo window_info;
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  window_info.SetAsChild (parent_hwnd, rect);
+#endif // ACE_WIN32 || ACE_WIN64
+
+  CefBrowserSettings browser_settings;
+  CefBrowserHost::CreateBrowser (window_info,
+                                 g_client,
+                                 ACE_TEXT_ALWAYS_CHAR (DEFAULT_URL),
+                                 browser_settings,
+                                 nullptr,
+                                 nullptr);
+}
+
+void
+on_drawing_area_unrealize_cb (GtkWidget* widget,
+                              gpointer data)
+{
+  // g_source_remove (g_timer_id);
+  if (g_browser)
+  {
+    g_browser->GetHost ()->CloseBrowser (true); g_browser = nullptr;
+  } // end IF
+}
+
+void
+on_drawing_area_size_allocate_cb (GtkWidget* widget,
+                                  GdkRectangle* allocation,
+                                  gpointer data)
+{
+  if (!g_browser)
+    return;
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  HWND cef_hwnd = g_browser->GetHost ()->GetWindowHandle ();
+  if (cef_hwnd)
+  {
+    SetWindowPos (cef_hwnd, nullptr, 
+                  0, 0, allocation->width, allocation->height, 
+                  SWP_NOZORDER | SWP_NOACTIVATE);
+  } // end IF
+#endif // ACE_WIN32 || ACE_WIN64
+}
+#endif // CEF_SUPPORT
 
 void
 on_button_clicked_cb (GtkWidget* widget,
@@ -50,9 +167,16 @@ on_button_clicked_cb (GtkWidget* widget,
 
   // sanity check(s)
   ACE_ASSERT (entry);
+#if defined (WEBKIT_SUPPORT)
   ACE_ASSERT (web_view);
 
   webkit_web_view_load_uri (web_view, gtk_entry_get_text (entry));
+#endif // WEBKIT_SUPPORT
+#if defined (CEF_SUPPORT)
+  ACE_ASSERT (g_browser);
+
+  g_browser->GetMainFrame ()->LoadURL (gtk_entry_get_text (entry));
+#endif // CEF_SUPPORT
 }
 
 gboolean
@@ -122,9 +246,32 @@ idle_load_webview_cb (gpointer data)
   gtk_box_pack_start (hbox, GTK_WIDGET (button), FALSE, TRUE, 0);
   gtk_box_pack_start (box_p, GTK_WIDGET (hbox), FALSE, TRUE, 0);
 
+#if defined (WEBKIT_SUPPORT)
   web_view = WEBKIT_WEB_VIEW (webkit_web_view_new ());
   webkit_web_view_load_uri (web_view, ACE_TEXT_ALWAYS_CHAR (DEFAULT_URL));
   gtk_box_pack_start (box_p, GTK_WIDGET (web_view), TRUE, TRUE, 0);
+#endif // WEBKIT_SUPPORT
+#if defined (CEF_SUPPORT)
+  GtkWidget* drawing_area = gtk_drawing_area_new ();
+  g_signal_connect (G_OBJECT (drawing_area),
+                    ACE_TEXT_ALWAYS_CHAR ("realize"),
+                    G_CALLBACK (on_drawing_area_realize_cb),
+                    NULL);
+  g_signal_connect (G_OBJECT (drawing_area),
+                    ACE_TEXT_ALWAYS_CHAR ("unrealize"),
+                    G_CALLBACK (on_drawing_area_unrealize_cb),
+                    NULL);
+  g_signal_connect (G_OBJECT (drawing_area),
+                    ACE_TEXT_ALWAYS_CHAR ("size-allocate"),
+                    G_CALLBACK (on_drawing_area_size_allocate_cb),
+                    NULL);
+  gtk_box_pack_start (box_p, drawing_area, TRUE, TRUE, 0);
+
+  // Tick CEF work every ~10ms (100 FPS cap)
+  //g_timer_id = g_timeout_add (10,
+  //                            cef_message_loop_tick_cb,
+  //                            NULL);
+#endif // CEF_SUPPORT
 
   gtk_window_resize (GTK_WINDOW (dialog_p), 900, 600);
 
@@ -322,6 +469,21 @@ ACE_TMAIN (int argc_in,
   int result = EXIT_FAILURE, result_2 = -1;
 
   // step0: initialize
+#if defined (CEF_SUPPORT)
+  CefMainArgs main_args_c (GetModuleHandle (nullptr));
+  g_app = new SimpleApp ();
+  int exit_code = CefExecuteProcess (main_args_c, g_app, nullptr);
+  if (exit_code >= 0)
+    return exit_code;
+
+  CefSettings settings;
+  settings.multi_threaded_message_loop = true;
+  settings.no_sandbox = true; // Simplifies Windows setup during development
+  CefString (&settings.root_cache_path).FromASCII (std::string (std::string ("C:\\temp\\cef_cache\\") + std::to_string (GetCurrentProcessId ())).c_str ());
+  CefInitialize (main_args_c, settings, g_app, nullptr);
+  g_client = new SimpleClient ();
+#endif // CEF_SUPPORT
+
   // *PORTABILITY*: on Windows, initialize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   result_2 = ACE::init ();
@@ -336,7 +498,7 @@ ACE_TMAIN (int argc_in,
   process_profile.start ();
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-  Common_Tools::initialize (false,  // COM ?
+  Common_Tools::initialize (true,   // COM ?
                             false); // RNG ?
 #else
   Common_Tools::initialize (false); // RNG ?
@@ -463,6 +625,7 @@ ACE_TMAIN (int argc_in,
 
 clean:
   Common_Log_Tools::finalize ();
+  Common_Tools::finalize ();
 
   // *PORTABILITY*: on Windows, finalize ACE
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
@@ -471,6 +634,18 @@ clean:
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE::fini(): \"%m\", continuing\n")));
 #endif // ACE_WIN32 || ACE_WIN64
+
+#if defined (CEF_SUPPORT)
+  if (g_client)
+  {
+    g_client = nullptr;
+  } // end IF
+  if (g_app)
+  {
+    g_app = nullptr;
+  } // end IF
+  CefShutdown ();
+#endif // CEF_SUPPORT
 
   return result;
 }

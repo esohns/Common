@@ -289,6 +289,17 @@ Common_UI_GTK_Manager_T<ACE_SYNCH_USE,
   GError* error_p = NULL;
 #else /* GTK_CHECK_VERSION (3,16,0) */
 #if defined (GTKGLAREA_SUPPORT)
+  /* Attribute list for gtkglarea widget. Specifies a list of Boolean attributes
+     and enum/integer attribute/value pairs. The last attribute must be
+     GGLA_NONE. See glXChooseVisual manpage for further explanation. */
+  int gl_attribute_list_a[] = {GGLA_USE_GL,
+                               GGLA_RGBA,
+                               GGLA_DOUBLEBUFFER,
+                               GGLA_RED_SIZE, 1,
+                               GGLA_GREEN_SIZE, 1,
+                               GGLA_BLUE_SIZE, 1,
+                               GGLA_NONE};
+  GdkVisual* visual_p = NULL;
   GglaContext* context_p = NULL;
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,16,0)
@@ -451,19 +462,7 @@ Common_UI_GTK_Manager_T<ACE_SYNCH_USE,
   context_p = NULL;
 #else
 #if defined (GTKGLAREA_SUPPORT)
-  /* Attribute list for gtkglarea widget. Specifies a list of Boolean attributes
-     and enum/integer attribute/value pairs. The last attribute must be
-     GGLA_NONE. See glXChooseVisual manpage for further explanation. */
-  int gl_attribute_list_a[] = {
-    GGLA_USE_GL,
-    GGLA_RGBA,
-    GGLA_DOUBLEBUFFER,
-    GGLA_RED_SIZE,   1,
-    GGLA_GREEN_SIZE, 1,
-    GGLA_BLUE_SIZE,  1,
-    GGLA_NONE
-  };
-  GdkVisual* visual_p = ggla_choose_visual (gl_attribute_list_a);
+  visual_p = ggla_choose_visual (gl_attribute_list_a);
   if (unlikely (!visual_p))
   {
     ACE_DEBUG ((LM_ERROR,
