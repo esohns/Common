@@ -40,9 +40,9 @@
 #include "common_timer_tools.h"
 
 void
-do_printUsage (const std::string& programName_in)
+do_print_usage (const std::string& programName_in)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_printUsage"));
+  COMMON_TRACE (ACE_TEXT ("::do_print_usage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -56,6 +56,10 @@ do_printUsage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]     : executable")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l            : log to file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-s            : do not halt the program (SIGSTOP) before exec [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
@@ -64,31 +68,35 @@ do_printUsage (const std::string& programName_in)
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-w [DIRECTORY]: working directory [current]")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-w [DIRECTORY]: working directory [")
+            << Common_File_Tools::getWorkingDirectory ()
+            << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
 }
 
 bool
-do_processArguments (int argc_in,
-                     ACE_TCHAR* argv_in[], // cannot be const...
-                     std::string& executableFilePath_out,
-                     std::string& arguments_out,
-                     bool& haltBeforeExec_out,
-                     std::string& workingDirectory_out,
-                     bool& traceInformation_out)
+do_process_arguments (int argc_in,
+                      ACE_TCHAR* argv_in[], // cannot be const...
+                      std::string& executableFilePath_out,
+                      std::string& arguments_out,
+                      bool& logToFile_out,
+                      bool& haltBeforeExec_out,
+                      std::string& workingDirectory_out,
+                      bool& traceInformation_out)
 {
-  COMMON_TRACE (ACE_TEXT ("::do_processArguments"));
+  COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
   executableFilePath_out.clear ();
   arguments_out.clear ();
+  logToFile_out = false;
   haltBeforeExec_out = true;
-  workingDirectory_out = Common_File_Tools::getWorkingDirectory();
+  workingDirectory_out = Common_File_Tools::getWorkingDirectory ();
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("f:stw:"),
+                               ACE_TEXT ("f:lstw:"),
                                1,                            // skip command name
                                1,                            // report parsing errors
                                ACE_Get_Opt::RETURN_IN_ORDER, // ordering
@@ -103,8 +111,13 @@ do_processArguments (int argc_in,
       case 'f':
       {
         executableFilePath_out =
-            ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+          ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
         done = true;
+        break;
+      }
+      case 'l':
+      {
+        logToFile_out = true;
         break;
       }
       case 's':
@@ -120,7 +133,7 @@ do_processArguments (int argc_in,
       case 'w':
       {
         workingDirectory_out =
-            ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+          ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
         break;
       }
       // error handling
@@ -159,8 +172,7 @@ do_processArguments (int argc_in,
   for (int i = argument_parser.opt_ind ();
        i < argc_in;
        ++i)
-    arguments_out +=
-        (std::string (ACE_TEXT_ALWAYS_CHAR (argv_in[i])) + ACE_TEXT_ALWAYS_CHAR (" "));
+    arguments_out += (std::string (ACE_TEXT_ALWAYS_CHAR (argv_in[i])) + ACE_TEXT_ALWAYS_CHAR (" "));
   if (argument_parser.opt_ind ())
     arguments_out.erase (--arguments_out.end ());
 
@@ -274,37 +286,25 @@ ACE_TMAIN (int argc_in,
 
   std::string executable_file_path_string;
   std::string arguments_string;
+  bool log_to_file = false;
   bool halt_before_exec_b = true;
   std::string working_directory_string =
-      Common_File_Tools::getWorkingDirectory();
+    Common_File_Tools::getWorkingDirectory();
   bool trace_information_b = false;
 
   if (!do_processArguments (argc_in,
                             argv_in,
                             executable_file_path_string,
                             arguments_string,
+                            log_to_file,
                             halt_before_exec_b,
                             working_directory_string,
                             trace_information_b))
   {
-    do_printUsage (ACE::basename (argv_in[0]));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
     return EXIT_FAILURE;
   } // end IF
-
-  // step1d: initialize logging and/or tracing
-  std::string log_file_name;
-  if (!Common_Log_Tools::initialize (ACE::basename (argv_in[0]), // program name
-                                     log_file_name,              // log file name
-                                     false,                      // log to syslog ?
-                                     false,                      // trace messages ?
-                                     trace_information_b,        // debug messages ?
-                                     NULL))                      // logger ?
-  {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
-    return EXIT_FAILURE;
-  } // end IF
-
   if (
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       !Common_File_Tools::canRead (executable_file_path_string, ACE_TEXT_ALWAYS_CHAR ("")) ||
@@ -316,7 +316,27 @@ ACE_TMAIN (int argc_in,
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid arguments (was: \"%s\"), aborting\n"),
                 ACE_TEXT (Common_Process_Tools::toString (argc_in, argv_in).c_str ())));
-    do_printUsage (ACE::basename (argv_in[0]));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    return EXIT_FAILURE;
+  } // end IF
+
+  // step1d: initialize logging and/or tracing
+  std::string log_file_name;
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
+                                     log_file_name,       // log file name
+                                     false,               // log to syslog ?
+                                     false,               // trace messages ?
+                                     trace_information_b, // debug messages ?
+                                     NULL))               // logger ?
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));
+
     return EXIT_FAILURE;
   } // end IF
 
