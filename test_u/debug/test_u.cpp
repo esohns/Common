@@ -230,7 +230,7 @@ do_work (const std::string& executableFilePath_in,
   int result = -1;
   if (likely (!ACE_OS::strcmp (Common_File_Tools::getWorkingDirectory ().c_str (),
                                workingDirectory_in.c_str ())))
-      goto continue_;
+    goto continue_;
   result = ACE_OS::chdir (workingDirectory_in.c_str ());
   if (unlikely (result == -1))
   {
