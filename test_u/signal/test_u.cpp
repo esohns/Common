@@ -44,11 +44,35 @@
 #include "common_signal_handler.h"
 #include "common_signal_tools.h"
 
+#include "common_timer_handler.h"
+#include "common_timer_manager_common.h"
 #include "common_timer_tools.h"
 
 #include "common_test_u_common.h"
 
 //////////////////////////////////////////
+
+class Test_U_TimerHandler
+ : public Common_Timer_Handler
+{
+  typedef Common_Timer_Handler inherited;
+
+ public:
+  Test_U_TimerHandler ()
+   : inherited (this, true)
+  {}
+
+  // implement Common_ITimerHandler
+  virtual void handle (const void* ACT_in)
+  { ACE_UNUSED_ARG (ACT_in);
+    int result = ACE_OS::raise (SIGINT);
+    ACE_ASSERT (result == 0);
+  }
+
+ private:
+  ACE_UNIMPLEMENTED_FUNC (Test_U_TimerHandler (const Test_U_TimerHandler&))
+  ACE_UNIMPLEMENTED_FUNC (Test_U_TimerHandler& operator= (const Test_U_TimerHandler&))
+};
 
 class Test_U_SignalHandler
  : public Common_SignalHandler_T<struct Test_U_SignalHandlerConfiguration>
@@ -65,7 +89,7 @@ class Test_U_SignalHandler
   virtual void handle (const struct Common_Signal& signal_in)
   {
     ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("%D: received [%u/\"%S\"]: %s\n"),
+                ACE_TEXT ("%D: received [%d/\"%S\"]: %s\n"),
                 signal_in.signal, signal_in.signal,
                 ACE_TEXT (Common_Signal_Tools::signalToString (signal_in).c_str ())));
 
@@ -308,12 +332,19 @@ do_work (enum Test_U_Common_Signal_ModeType mode_in,
   //                   blocks RT signals (the default proactor on UNIX is
   //                   ACE_POSIX_SIG_Proactor)
   Test_U_SignalHandler signal_handler;
+  Test_U_TimerHandler timer_handler;
+  Common_Timer_Manager_t* timer_manager_p = NULL;
+
   if (!signal_handler.initialize (configuration))
   {
     ACE_DEBUG ((LM_ERROR,
                ACE_TEXT ("failed to Common_SignalHandler_T::initialize(), returning\n")));
     goto error;
   } // end IF
+
+  Common_Timer_Tools::initialize ();
+  timer_manager_p = COMMON_TIMERMANAGER_SINGLETON::instance ();
+  ACE_ASSERT (timer_manager_p);
 
   switch (mode_in)
   {
@@ -341,6 +372,11 @@ do_work (enum Test_U_Common_Signal_ModeType mode_in,
                    ACE_TEXT ("failed to Common_Signal_Tools::initialize(), returning\n")));
         goto error;
       } // end IF
+
+      timer_manager_p->schedule_timer (&timer_handler,
+                                       NULL,
+                                       ACE_Time_Value (5, 0),
+                                       ACE_Time_Value::zero);
 
       // *NOTE*: wait for Ctrl-C|Ctrl-Break (see above)
       { ACE_GUARD (ACE_Thread_Mutex, aGuard, lock);
@@ -471,6 +507,8 @@ do_work (enum Test_U_Common_Signal_ModeType mode_in,
       return;
     }
   } // end SWITCH
+
+  Common_Timer_Tools::finalize ();
 
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("finished working\n")));
