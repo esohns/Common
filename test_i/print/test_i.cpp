@@ -1,13 +1,15 @@
 #include "stdafx.h"
 
-#include <iostream>
-#include <string>
-
+#if defined (CAIRO_SUPPORTED)
 #include "cairo.h"
 #include "cairo-ps.h"
+#endif // CAIRO_SUPPORTED
 #if defined (CUPS_SUPPORTED)
 #include "cups/cups.h"
 #endif // CUPS_SUPPORTED
+
+#include <iostream>
+#include <string>
 
 #include "ace/ACE.h"
 #include "ace/Get_Opt.h"
@@ -149,6 +151,7 @@ do_work (int argc_in,
   char* tmpfilename = ACE_OS::tempnam (NULL,
                                        ACE_TEXT_ALWAYS_CHAR ("common_"));
   ACE_ASSERT (tmpfilename);
+#if defined (CAIRO_SUPPORTED)
   cairo_surface_t* surface =
     cairo_ps_surface_create (tmpfilename,
                              static_cast<double> (WIDTH), static_cast<double> (HEIGHT));
@@ -183,6 +186,7 @@ do_work (int argc_in,
   cairo_destroy (context);
   cairo_surface_flush (surface);
   cairo_surface_destroy (surface);
+#endif // CAIRO_SUPPORTED
 
   // print
 #if defined (CUPS_SUPPORTED)
@@ -290,6 +294,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to ACE_Profile_Timer::elapsed_time: \"%m\", aborting\n")));
+
     goto clean;
   } // end IF
   ACE_OS::memset (&elapsed_rusage, 0, sizeof (ACE_Profile_Timer::Rusage));

@@ -85,13 +85,13 @@ if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-l -t"
+                         ARGS "-f ${COMMAND} -l -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug
                          ENVIRONMENT foo=bar)
 
  add_test (NAME ${EXECUTABLE}_test
-           COMMAND ${COMMAND} -l -t
+           COMMAND ${COMMAND} -f ${COMMAND} -l -t
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug)
 endif (UNIX)
