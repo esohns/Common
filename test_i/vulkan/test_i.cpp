@@ -64,6 +64,10 @@ do_print_usage (const std::string& programName_in)
             << texture_file_path
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l           : log to file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::string model_file_path = path_root;
   model_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   model_file_path +=
@@ -82,6 +86,7 @@ bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
                       std::string& textureFilePath_out,
+                      bool& logToFile_out,
                       std::string& modelFilePath_out,
                       bool& traceInformation_out,
                       bool& printVersionAndExit_out)
@@ -98,6 +103,7 @@ do_process_arguments (int argc_in,
   textureFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   textureFilePath_out +=
     ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
+  logToFile_out = false;
   modelFilePath_out = path_root;
   modelFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   modelFilePath_out +=
@@ -107,14 +113,13 @@ do_process_arguments (int argc_in,
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("f:m:tv"),
+                               ACE_TEXT ("f:lm:tv"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
                                0);                        // for now, don't use long options
 
   int option = 0;
-  //std::stringstream converter;
   while ((option = argument_parser ()) != EOF)
   {
     switch (option)
@@ -123,6 +128,11 @@ do_process_arguments (int argc_in,
       {
         textureFilePath_out =
           ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
+      case 'l':
+      {
+        logToFile_out = true;
         break;
       }
       case 'm':
@@ -243,21 +253,25 @@ ACE_TMAIN (int argc_in,
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
                                                       false);
+
   std::string texture_file_path = path_root;
   texture_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   texture_file_path +=
     ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_TEXTURE_FILENAME);
+  bool log_to_file = false;
   std::string model_file_path = path_root;
   model_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   model_file_path +=
     ACE_TEXT_ALWAYS_CHAR (TEST_I_VULKAN_MODEL_FILENAME);
   bool trace_information = false;
   bool print_version_and_exit_b = false;
+  std::string log_file_name;
 
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
                              texture_file_path,
+                             log_to_file,
                              model_file_path,
                              trace_information,
                              print_version_and_exit_b))
@@ -278,13 +292,15 @@ ACE_TMAIN (int argc_in,
   } // end IF
 
   // step1c: initialize logging and/or tracing
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
-                                     Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                                                       Common_File_Tools::executable),             // log file name
-                                     false,                                                                        // log to syslog ?
-                                     false,                                                                        // trace messages ?
-                                     trace_information,                                                            // debug messages ?
-                                     NULL))                                                                        // logger ?
+                                     log_file_name,     // log file name
+                                     false,             // log to syslog ?
+                                     false,             // trace messages ?
+                                     trace_information, // debug messages ?
+                                     NULL))             // logger ?
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));

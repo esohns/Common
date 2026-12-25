@@ -67,6 +67,10 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l           : log to file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m           : program mode [")
             << TEST_I_MODE_DEFAULT
             << ACE_TEXT_ALWAYS_CHAR ("]")
@@ -80,18 +84,20 @@ do_print_usage (const std::string& programName_in)
 bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
+                      bool& logToFile_out,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
+  logToFile_out = false;
   mode_out = TEST_I_MODE_DEFAULT;
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("m:t"),
+                               ACE_TEXT ("lm:t"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -103,6 +109,11 @@ do_process_arguments (int argc_in,
   {
     switch (option)
     {
+      case 'l':
+      {
+        logToFile_out = true;
+        break;
+      }
       case 'm':
       {
         std::istringstream converter (ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ()),
@@ -266,12 +277,15 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value user_time, system_time;
 
   // step1a set defaults
+  bool log_to_file = false;
   enum Test_I_ModeType mode_type_e = TEST_I_MODE_DEFAULT;
   bool trace_information = false;
+  std::string log_file_name;
 
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
+                             log_to_file,
                              mode_type_e,
                              trace_information))
   {
@@ -290,12 +304,15 @@ ACE_TMAIN (int argc_in,
   } // end IF
 
   // step1c: initialize logging and/or tracing
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
-                                     ACE_TEXT_ALWAYS_CHAR (""),                                           // log file name
-                                     false,                                                               // log to syslog ?
-                                     false,                                                               // trace messages ?
-                                     trace_information,                                                   // debug messages ?
-                                     NULL))                                                               // logger ?
+                                     log_file_name,     // log file name
+                                     false,             // log to syslog ?
+                                     false,             // trace messages ?
+                                     trace_information, // debug messages ?
+                                     NULL))             // logger ?
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));

@@ -402,7 +402,7 @@ install (FILES share/opengl_logo.png
 
 ################ launchers ###############
 
-set (ARGS "-t")
+set (ARGS "-l -t")
 if (UNIX)
  if (GTK_USE)
   set (ARGS "-g./etc/${ui_definition_file} ${ARGS}")
