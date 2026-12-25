@@ -222,15 +222,16 @@ do_work ()
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-  // 1. Initialize SDL video and audio capture
-  if (SDL_Init (SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
+  if (SDL_Init (SDL_INIT_AUDIO | SDL_INIT_VIDEO) != 0)
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO): \"%s\", returning\n"),
+                ACE_TEXT ("failed to SDL_Init(SDL_INIT_AUDIO|SDL_INIT_VIDEO): \"%s\", returning\n"),
                 ACE_TEXT (SDL_GetError ())));
     return;
   } // end IF
 
+#if defined (SDL_USE)
+#else
   struct SDL_AudioSpec capture_spec;
   SDL_zero (capture_spec);
   capture_spec.freq = SAMPLE_RATE;
@@ -251,12 +252,20 @@ do_work ()
     return;
   } // end IF
   SDL_PauseAudioDevice (capture_device, 0);
+#endif // SDL_USE
 
   struct Common_SDL_VideoConfiguration sdl_video_configuration;
   sdl_video_configuration.screen_width = WIDTH;
   sdl_video_configuration.screen_height = HEIGHT;
-  sdl_video_configuration.video_flags = SDL_RENDERER_ACCELERATED;
   sdl_video_configuration.window_flags = SDL_WINDOW_SHOWN;
+#if defined (SDL_USE)
+  SDL_Surface* surface = NULL;
+  if (!Common_SDL_Tools::initializeVideo (sdl_video_configuration,
+                                          Common_File_Tools::executable.c_str (),
+                                          surface,
+                                          true))
+#else
+  sdl_video_configuration.video_flags = SDL_RENDERER_ACCELERATED;
   SDL_Window* window = NULL;
   SDL_Renderer* renderer = NULL;
   SDL_GLContext gl_context;
@@ -266,19 +275,27 @@ do_work ()
                                           renderer,
                                           gl_context,
                                           true))
+#endif // SDL_USE
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_SDL_Tools::initializeVideo(), returning\n")));
+#if defined (SDL_USE)
+#else
     SDL_CloseAudioDevice (capture_device);
+#endif // SDL_USE
+    Common_SDL_Tools::finalizeVideo ();
     SDL_Quit ();
     return;
   } // end IF
+#if defined (SDL_USE)
+#else
   ACE_ASSERT (window && renderer);
   SDL_Texture* texture = SDL_CreateTexture (renderer,
                                             SDL_PIXELFORMAT_ARGB8888,
                                             SDL_TEXTUREACCESS_STREAMING,
                                             WIDTH, HEIGHT);
   ACE_ASSERT (texture);
+#endif // SDL_USE
 
   //ACE_UINT32* pixels = NULL;
   //  reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
@@ -306,7 +323,6 @@ do_work ()
   bool running = true;
   int result;
   SDL_Event event;
-  // 3. Capture, process, and render audio in real time
   while (running)
   {
     size_t bytes_captured = 0;
@@ -314,13 +330,22 @@ do_work ()
     {
       while (SDL_PollEvent (&event))
       {
-        if (event.type == SDL_QUIT)
-          running = false;
-        else if (event.type == SDL_KEYDOWN)
+        switch (event.type)
         {
-          if (event.key.keysym.sym == SDLK_ESCAPE)
+          case SDL_QUIT:
+          {
             running = false;
-        } // end IF
+            break;
+          }
+          case SDL_KEYDOWN:
+          {
+            if (event.key.keysym.sym == SDLK_ESCAPE)
+              running = false;
+            break;
+          }
+          default:
+            break;
+        } // end SWITCH
       } // end WHILE
       if (!running)
         break;
@@ -334,6 +359,8 @@ do_work ()
       //} // end IF
       //bytes_captured = sizeof (ACE_INT16[FFT_SIZE]);
 
+#if defined (SDL_USE)
+#else
       Uint32 queued_bytes = SDL_GetQueuedAudioSize (capture_device);
       if (queued_bytes == 0)
       {
@@ -349,6 +376,7 @@ do_work ()
                           reinterpret_cast<Uint8*> (pcm_buffer_a) + bytes_captured,
                           bytes_to_read);
       bytes_captured += bytes_read;
+#endif // SDL_USE
     } // end WHILE
     if (!running)
       break;
@@ -369,11 +397,14 @@ do_work ()
       magnitudes_db_a[i] = 20.0 * std::log10 (mag + 1e-12);
     } // end FOR
 
-    // 4. Shift entire 2D pixel buffer left by 1 pixel
+    // Shift entire 2D pixel buffer left by 1 pixel
     void* pixels = NULL;
     int pitch = 0;
+#if defined (SDL_USE)
+#else
     result = SDL_LockTexture (texture, NULL, &pixels, &pitch);
     ACE_ASSERT (!result && pixels && pitch);
+#endif // SDL_USE
     for (int y = 0; y < HEIGHT; y++)
     {
       ACE_UINT32* row = &reinterpret_cast<ACE_UINT32*> (pixels)[y * WIDTH];
@@ -384,9 +415,14 @@ do_work ()
       double norm_db = (magnitudes_db_a[bin] - MIN_DB) / (MAX_DB - MIN_DB);
       row[WIDTH - 1] = intensity_to_argb (norm_db);
     } // end FOR
+#if defined (SDL_USE)
+#else
     SDL_UnlockTexture (texture);
+#endif // SDL_USE
 
-    // 5. Render updated texture to screen
+#if defined (SDL_USE)
+#else
+    // Render updated texture to screen
     //result = SDL_UpdateTexture (texture, NULL, pixels, WIDTH * sizeof (ACE_UINT32));
     //ACE_ASSERT (!result);
     result = SDL_RenderClear (renderer);
@@ -394,18 +430,25 @@ do_work ()
     result = SDL_RenderCopy (renderer, texture, NULL, NULL);
     ACE_ASSERT (!result);
     SDL_RenderPresent (renderer);
+#endif // SDL_USE
   } // end WHILE
 
   // Cleanup
+#if defined (SDL_USE)
+#else
   SDL_PauseAudioDevice (capture_device, 1);
   SDL_CloseAudioDevice (capture_device);
+#endif // SDL_USE
   fftw_destroy_plan (plan);
   fftw_free (in);
   fftw_free (out);
   //free (pixels);
   SDL_DestroyTexture (texture);
+#if defined (SDL_USE)
+#else
   SDL_DestroyRenderer (renderer);
   SDL_DestroyWindow (window);
+#endif // SDL_USE
   Common_SDL_Tools::finalizeVideo ();
   SDL_Quit ();
 }

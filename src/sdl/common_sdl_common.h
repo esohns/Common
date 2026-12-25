@@ -45,7 +45,6 @@ struct Common_SDL_VideoConfiguration
   int         screen_width;
   int         screen_height;
   int         screen_colordepth; // bits/pixel
-  //Uint32      screen_flags;
   bool        double_buffer;
   bool        use_OpenGL;
   bool        full_screen;
