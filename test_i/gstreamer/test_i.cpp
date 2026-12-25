@@ -123,6 +123,10 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source MP3 file")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : trace information [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m       : program mode [")
             << TEST_I_MODE_DEFAULT
             << ACE_TEXT_ALWAYS_CHAR ("]")
@@ -137,6 +141,7 @@ bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
                       std::string& sourceFilePath_out,
+                      bool& logToFile_out,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
@@ -149,12 +154,13 @@ do_process_arguments (int argc_in,
 
   // initialize results
   sourceFilePath_out.clear ();
+  logToFile_out = false;
   mode_out = TEST_I_MODE_DEFAULT;
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("f:m:t"),
+                               ACE_TEXT ("f:lm:t"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -169,6 +175,11 @@ do_process_arguments (int argc_in,
       {
         sourceFilePath_out =
           ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
+      case 'l':
+      {
+        logToFile_out = true;
         break;
       }
       case 'm':
@@ -466,6 +477,7 @@ ACE_TMAIN (int argc_in,
     //                                                  ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
     //                                                  false);
   std::string source_file_path;
+  bool log_to_file = false;
   enum Test_I_ModeType mode_type_e = TEST_I_MODE_DEFAULT;
   bool trace_information = false;
   std::string log_file_name;
@@ -474,6 +486,7 @@ ACE_TMAIN (int argc_in,
   if (!do_process_arguments (argc_in,
                              argv_in,
                              source_file_path,
+                             log_to_file,
                              mode_type_e,
                              trace_information))
   {
@@ -492,9 +505,9 @@ ACE_TMAIN (int argc_in,
   } // end IF
 
   // step1c: initialize logging and/or tracing
-  log_file_name =
-    Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,              // log file name
                                      false,                      // log to syslog ?
