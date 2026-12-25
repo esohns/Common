@@ -417,7 +417,7 @@ elseif (WIN32)
 endif ()
 
 if (UNIX)
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS ${ARGS}
@@ -427,7 +427,7 @@ if (UNIX)
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT})
 
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_2}" COMMAND_2)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_2}" COMMAND_2)
  create_target_launcher (${EXECUTABLE_2}
                          COMMAND ${COMMAND_2}
                          ARGS ${ARGS}
@@ -437,7 +437,7 @@ if (UNIX)
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT})
 
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_3}" COMMAND_3)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_3}" COMMAND_3)
  create_target_launcher (${EXECUTABLE_3}
                          COMMAND ${COMMAND_3}
                          ARGS ${ARGS}
@@ -448,7 +448,7 @@ if (UNIX)
                          ENVIRONMENT ${ENVIRONMENT})
 
  if (WEBKIT_SUPPORT)
-  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_4}" COMMAND_4)
+  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_4}" COMMAND_4)
   create_target_launcher (${EXECUTABLE_4}
                           COMMAND ${COMMAND_4}
                           ARGS ${ARGS}

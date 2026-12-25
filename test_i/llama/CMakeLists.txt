@@ -74,7 +74,7 @@ endif (WIN32)
 
 ################ launchers ###############
 if (UNIX)
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS "-m /mnt/win_e/models/Llama-3.1-8B-Instruct-IQ4_XS.gguf -p 0 -t"

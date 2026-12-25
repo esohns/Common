@@ -74,7 +74,7 @@ install (TARGETS ${EXECUTABLE}
 
 ################ launchers ###############
 if (UNIX)
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  set (SOURCE_FILE "/run/media/eriksohns/ARCHIVE/test.mp3")
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
@@ -103,7 +103,7 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -f ${SOURCE_FILE} -l -t
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

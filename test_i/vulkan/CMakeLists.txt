@@ -113,7 +113,7 @@ install (FILES share/viking_room.obj share/viking_room.png share/vulkan_logo.png
 
 set (ARGS "-l -t")
 if (UNIX)
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS ${ARGS}

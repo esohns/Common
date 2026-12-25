@@ -82,7 +82,7 @@ install (TARGETS ${EXECUTABLE}
 ################ launchers ###############
 #set (ENVIRONMENT_SDL "")
 if (UNIX)
- file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  if (SDL_USE)
   set (COMMAND "arecord -f S16_LE -c 1 -r 44100 -t raw | ${COMMAND} -i")
  endif (SDL_USE)

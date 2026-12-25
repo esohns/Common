@@ -917,8 +917,7 @@ Common_File_Tools::isValidFilename (const std::string& string_in)
 #endif // ACE_WIN32 || ACE_WIN64
 
   return (!Common_File_Tools::isDirectory (string_in) &&
-          (Common_File_Tools::isDirectory (directory) &&
-           !file_name.empty ()));
+          (Common_File_Tools::isDirectory (directory) && !file_name.empty ()));
 }
 
 bool
@@ -1034,16 +1033,16 @@ Common_File_Tools::create (const std::string& path_in)
   int result = -1;
   if (!Common_File_Tools::isValidFilename (file_name))
   {
-    ACE_TCHAR buffer[PATH_MAX];
-    ACE_OS::memset (buffer, 0, sizeof (buffer));
-    if (unlikely (!ACE_OS::getcwd (buffer, sizeof (buffer))))
+    ACE_TCHAR buffer_a[PATH_MAX];
+    ACE_OS::memset (buffer_a, 0, sizeof (ACE_TCHAR[PATH_MAX]));
+    if (unlikely (!ACE_OS::getcwd (buffer_a, sizeof (ACE_TCHAR[PATH_MAX]))))
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("failed to ACE_OS::getcwd(): \"%m\", aborting\n")));
       return false;
     } // end IF
 
-    file_name = ACE_TEXT_ALWAYS_CHAR (buffer);
+    file_name = ACE_TEXT_ALWAYS_CHAR (buffer_a);
     file_name += ACE_DIRECTORY_SEPARATOR_STR_A;
     file_name += path_in;
   } // end IF
