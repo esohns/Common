@@ -3,7 +3,7 @@ if (UNIX)
 #               DOC "searching for libcap")
 # if (NOT CAP_LIBRARY)
 #  message (FATAL_ERROR "could not find libcap, aborting")
-# endif ()
+# endif (NOT CAP_LIBRARY)
  pkg_check_modules (PKG_CAP REQUIRED libcap)
 endif (UNIX)
 
@@ -17,27 +17,30 @@ include_directories (${PKG_CAP_INCLUDE_DIRS})
 
 include_directories (${ACE_INCLUDE_DIR})
 
+include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
+
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/timer)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-include_directories (${CMAKE_BINARY_DIR})
-
 ############## next target ###############
-set (capabilities_EXE_SRCS
+set (EXECUTABLE capabilities)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_u_common.h
-#     ../test_u_defines.h
      test_u.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-set (EXECUTABLE capabilities)
 add_executable (${EXECUTABLE}
-                EXCLUDE_FROM_ALL
-                ${capabilities_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_u")
+
+target_sources (${EXECUTABLE}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE}_EXE_SRCS})
 
 # add PCH
 target_precompile_headers (${EXECUTABLE}
@@ -53,24 +56,28 @@ target_precompile_headers (${EXECUTABLE}
 #*TODO*: why isn't the function found ?
 #check_library_exists (rt aio_init "" HAVE_LIB_AIO)
 
-set (capabilities_2_EXE_SRCS
+set (EXECUTABLE_2 capabilities_2)
+
+set (${EXECUTABLE_2}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_u_common.h
-#     ../test_u_defines.h
      test_u_2.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-set (EXECUTABLE_2 capabilities_2)
 add_executable (${EXECUTABLE_2}
-                EXCLUDE_FROM_ALL
-                ${capabilities_2_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE_2} PROPERTY FOLDER "test_u")
 
+target_sources (${EXECUTABLE_2}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE_2}_EXE_SRCS})
+
 #add_dependencies (${EXECUTABLE_2} ACE)
-#add_dependencies (${EXECUTABLE_2} CommonLog)
-#add_dependencies (${EXECUTABLE_2} Common)
-#add_dependencies (${EXECUTABLE_2} CommonTimer)
+
+add_dependencies (${EXECUTABLE_2} Common)
+add_dependencies (${EXECUTABLE_2} CommonLog)
+add_dependencies (${EXECUTABLE_2} CommonTimer)
 
 # *NOTE*: Common requires libaio.so
 #target_link_libraries (${EXECUTABLE_2} rt)
@@ -80,8 +87,8 @@ target_link_libraries (${EXECUTABLE_2} ${PKG_CAP_LIBRARIES})
 
 target_link_libraries (${EXECUTABLE_2} ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE_2} CommonLog)
 target_link_libraries (${EXECUTABLE_2} Common)
+target_link_libraries (${EXECUTABLE_2} CommonLog)
 target_link_libraries (${EXECUTABLE_2} CommonTimer)
 
 # add PCH
@@ -94,32 +101,29 @@ install (TARGETS ${EXECUTABLE} ${EXECUTABLE_2}
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_u)
 
 ################ launchers ###############
+file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
 create_target_launcher (${EXECUTABLE}
+                        COMMAND ${COMMAND}
                         ARGS "-l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
-                        WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/../test_u/${EXECUTABLE}
+                        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
+
+file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_2}" COMMAND_2)
 create_target_launcher (${EXECUTABLE_2}
+                        COMMAND ${COMMAND_2}
                         ARGS "-l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
-                        WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/../test_u/${EXECUTABLE}
+                        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
-          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+          COMMAND ${COMMAND} -l -t
+          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 
 add_test (NAME ${EXECUTABLE_2}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE_2} -l -t
-          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
-set_tests_properties (${EXECUTABLE_2}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+          COMMAND ${COMMAND_2} -l -t
+          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
