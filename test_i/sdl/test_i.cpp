@@ -65,6 +65,10 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-i       : acquire audio from stdin [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : log to a file [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
@@ -77,14 +81,20 @@ do_print_usage (const std::string& programName_in)
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-w       : apply Hann window to audio [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
 }
 
 bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
+                      bool& readStdIn_out,
                       bool& logToFile_out,
                       bool& traceInformation_out,
-                      bool& printVersionAndExit_out)
+                      bool& printVersionAndExit_out,
+                      bool& applyHannWindow_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
@@ -94,13 +104,15 @@ do_process_arguments (int argc_in,
   //                                                     false);
 
   // initialize results
+  readStdIn_out = false;
   logToFile_out = false;
   traceInformation_out = false;
   printVersionAndExit_out = false;
+  applyHannWindow_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("ltv"),
+                               ACE_TEXT ("iltvw"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -111,6 +123,11 @@ do_process_arguments (int argc_in,
   {
     switch (option)
     {
+      case 'i':
+      {
+        readStdIn_out = true;
+        break;
+      }
       case 'l':
       {
         logToFile_out = true;
@@ -124,6 +141,11 @@ do_process_arguments (int argc_in,
       case 'v':
       {
         printVersionAndExit_out = true;
+        break;
+      }
+      case 'w':
+      {
+        applyHannWindow_out = true;
         break;
       }
       // error handling
@@ -171,8 +193,10 @@ y_to_bin (int y)
 
   double bin_width = (double)SAMPLE_RATE / (double)FFT_SIZE;
   int bin = (int)(freq / bin_width);
-  if (bin < 1) bin = 1;
-  if (bin >= NUM_BINS) bin = NUM_BINS - 1;
+  if (bin < 1)
+    bin = 1;
+  if (bin >= NUM_BINS)
+    bin = NUM_BINS - 1;
   return bin;
 }
 
@@ -180,8 +204,10 @@ y_to_bin (int y)
 ACE_UINT32
 intensity_to_argb (double val)
 {
-  if (val < 0.0) val = 0.0;
-  if (val > 1.0) val = 1.0;
+  if (val < 0.0)
+    val = 0.0;
+  else if (val > 1.0)
+    val = 1.0;
 
   ACE_UINT8 r = 0, g = 0, b = 0;
 
@@ -218,7 +244,8 @@ intensity_to_argb (double val)
 }
 
 void
-do_work ()
+do_work (bool readStdIn_in,
+         bool applyHannWindow_in)
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
@@ -233,20 +260,27 @@ do_work ()
 #if defined (SDL_USE)
 #else
   struct SDL_AudioSpec capture_spec;
+  SDL_AudioDeviceID capture_device = 0;
+#endif // SDL_USE
+
+  if (readStdIn_in)
+    goto continue_;
+#if defined (SDL_USE)
+#else
   SDL_zero (capture_spec);
   capture_spec.freq = SAMPLE_RATE;
   capture_spec.format = AUDIO_S16SYS;
   capture_spec.channels = 1;
   capture_spec.samples = FFT_SIZE;
-  SDL_AudioDeviceID capture_device = SDL_OpenAudioDevice (NULL,
-                                                          SDL_TRUE,
-                                                          &capture_spec,
-                                                          NULL,
-                                                          0);
+  capture_device = SDL_OpenAudioDevice (NULL,
+                                        SDL_TRUE,
+                                        &capture_spec,
+                                        NULL,
+                                        0);
   if (capture_device == 0)
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to open SDL audio capture device: \"%s\", returning\n"),
+                ACE_TEXT ("failed to SDL_OpenAudioDevice(): \"%s\", returning\n"),
                 ACE_TEXT (SDL_GetError ())));
     SDL_Quit ();
     return;
@@ -254,6 +288,7 @@ do_work ()
   SDL_PauseAudioDevice (capture_device, 0);
 #endif // SDL_USE
 
+continue_:
   struct Common_SDL_VideoConfiguration sdl_video_configuration;
   sdl_video_configuration.screen_width = WIDTH;
   sdl_video_configuration.screen_height = HEIGHT;
@@ -281,13 +316,21 @@ do_work ()
                 ACE_TEXT ("failed to Common_SDL_Tools::initializeVideo(), returning\n")));
 #if defined (SDL_USE)
 #else
-    SDL_CloseAudioDevice (capture_device);
+    if (!readStdIn_in)
+    {
+      SDL_PauseAudioDevice (capture_device, 1);
+      SDL_CloseAudioDevice (capture_device);
+    } // end IF
 #endif // SDL_USE
     Common_SDL_Tools::finalizeVideo ();
     SDL_Quit ();
     return;
   } // end IF
 #if defined (SDL_USE)
+  // ACE_ASSERT (surface);
+  // ACE_UINT32* pixels =
+  //   reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
+  // ACE_ASSERT (pixels);
 #else
   ACE_ASSERT (window && renderer);
   SDL_Texture* texture = SDL_CreateTexture (renderer,
@@ -297,31 +340,31 @@ do_work ()
   ACE_ASSERT (texture);
 #endif // SDL_USE
 
-  //ACE_UINT32* pixels = NULL;
-  //  reinterpret_cast<ACE_UINT32*> (ACE_OS::calloc (WIDTH * HEIGHT, sizeof (ACE_UINT32)));
-  //ACE_ASSERT (pixels);
-
   // Precompute Y-to-FFT-bin lookup table for fast rendering
   int y_bin_map[HEIGHT];
   for (int y = 0; y < HEIGHT; y++)
     y_bin_map[y] = y_to_bin(y);
 
-  // 2. Initialize FFTW3 & Hann Window
+  // Initialize FFTW3 & Hann Window
   double* in = fftw_alloc_real (FFT_SIZE);
   ACE_ASSERT (in);
   fftw_complex* out = fftw_alloc_complex (NUM_BINS);
   ACE_ASSERT (out);
-  fftw_plan plan = fftw_plan_dft_r2c_1d (FFT_SIZE, in, out, FFTW_ESTIMATE);
+  fftw_plan plan =
+    fftw_plan_dft_r2c_1d (FFT_SIZE, in, out, 0 /*FFTW_ESTIMATE*/);
 
   double window_fn[FFT_SIZE];
   for (int i = 0; i < FFT_SIZE; i++)
-    window_fn[i] = 0.5 * (1.0 - std::cos(2.0 * M_PI * i / (FFT_SIZE - 1)));
+    window_fn[i] = 0.5 * (1.0 - std::cos (2.0 * M_PI * i / (FFT_SIZE - 1)));
 
   ACE_INT16 pcm_buffer_a[FFT_SIZE];
   double magnitudes_db_a[NUM_BINS];
 
   bool running = true;
+#if defined (SDL_USE)
+#else
   int result;
+#endif // SDL_USE
   SDL_Event event;
   while (running)
   {
@@ -350,15 +393,22 @@ do_work ()
       if (!running)
         break;
 
-      //size_t samples_read =
-      //  ACE_OS::fread (pcm_buffer, sizeof (ACE_INT16), FFT_SIZE, stdin);
-      //if (samples_read < FFT_SIZE)
-      //{
-      //  // If stdin ends or pauses, fill remaining with silence
-      //  ACE_OS::memset (pcm_buffer + samples_read, 0, (FFT_SIZE - samples_read) * sizeof (ACE_INT16));
-      //} // end IF
-      //bytes_captured = sizeof (ACE_INT16[FFT_SIZE]);
+      size_t samples_read = 0;
+      if (!readStdIn_in)
+        goto continue_2;
 
+      samples_read =
+        ACE_OS::fread (pcm_buffer_a, sizeof (ACE_INT16), FFT_SIZE, stdin);
+      if (samples_read < FFT_SIZE)
+      {
+        // If stdin ends or pauses, fill remaining with silence
+        ACE_OS::memset (pcm_buffer_a + samples_read, 0, (FFT_SIZE - samples_read) * sizeof (ACE_INT16));
+      } // end IF
+      bytes_captured = sizeof (ACE_INT16[FFT_SIZE]);
+
+      continue;
+
+continue_2:
 #if defined (SDL_USE)
 #else
       Uint32 queued_bytes = SDL_GetQueuedAudioSize (capture_device);
@@ -381,9 +431,12 @@ do_work ()
     if (!running)
       break;
 
-    // Apply Hann window and normalize ACE_INT16 [-32768, 32767] -> [-1.0, 1.0]
+    // [Apply Hann window and] normalize ACE_INT16 [-32768, 32767] -> [-1.0, 1.0]
     for (int i = 0; i < FFT_SIZE; i++)
-      in[i] = ((double)pcm_buffer_a[i] / 32768.0) * window_fn[i];
+      if (applyHannWindow_in)
+        in[i] = ((double)pcm_buffer_a[i] / 32768.0) * window_fn[i];
+      else
+        in[i] = ((double)pcm_buffer_a[i] / 32768.0);
 
     // Execute FFT
     fftw_execute (plan);
@@ -405,6 +458,7 @@ do_work ()
     result = SDL_LockTexture (texture, NULL, &pixels, &pitch);
     ACE_ASSERT (!result && pixels && pitch);
 #endif // SDL_USE
+    ACE_ASSERT (pixels);
     for (int y = 0; y < HEIGHT; y++)
     {
       ACE_UINT32* row = &reinterpret_cast<ACE_UINT32*> (pixels)[y * WIDTH];
@@ -436,16 +490,19 @@ do_work ()
   // Cleanup
 #if defined (SDL_USE)
 #else
-  SDL_PauseAudioDevice (capture_device, 1);
-  SDL_CloseAudioDevice (capture_device);
+  if (!readStdIn_in)
+  {
+    SDL_PauseAudioDevice (capture_device, 1);
+    SDL_CloseAudioDevice (capture_device);
+  } // end IF
 #endif // SDL_USE
   fftw_destroy_plan (plan);
   fftw_free (in);
   fftw_free (out);
-  //free (pixels);
-  SDL_DestroyTexture (texture);
 #if defined (SDL_USE)
+  // free (pixels);
 #else
+  SDL_DestroyTexture (texture);
   SDL_DestroyRenderer (renderer);
   SDL_DestroyWindow (window);
 #endif // SDL_USE
@@ -496,17 +553,21 @@ ACE_TMAIN (int argc_in,
   //   Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
   //                                                     ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
   //                                                     false);
+  bool read_stdin = false;
   bool log_to_file = false;
   bool trace_information = false;
   bool print_version_and_exit = false;
+  bool apply_hann_window = false;
   std::string log_file_name;
 
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
+                             read_stdin,
                              log_to_file,
                              trace_information,
-                             print_version_and_exit))
+                             print_version_and_exit,
+                             apply_hann_window))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
@@ -541,7 +602,8 @@ ACE_TMAIN (int argc_in,
 
   timer.start ();
   // step2: do actual work
-  do_work ();
+  do_work (read_stdin,
+           apply_hann_window);
   timer.stop ();
 
   // debug info

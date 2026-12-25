@@ -159,6 +159,14 @@ add_custom_target (test_u ALL
                    COMMENT "building test_u...")
 set_property (TARGET test_u PROPERTY FOLDER "test_u")
 
+# ----------------------------------------
+
+# enable (unit/integration) tests
+include (CTest)
+#enable_testing ()
+
+# ----------------------------------------
+
 if (BUILD_TEST_U)
  if (UNIX)
   add_subdirectory (capabilities)
@@ -191,7 +199,3 @@ if (NOT BUILD_TEST_U)
 endif (NOT BUILD_TEST_U)
 
 # ----------------------------------------
-
-# enable (unit/integration) tests
-#include (CTest)
-enable_testing ()
