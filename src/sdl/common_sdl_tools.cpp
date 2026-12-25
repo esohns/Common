@@ -32,8 +32,12 @@
 bool Common_SDL_Tools::videoIsPreInitialized = false;
 
 bool
-Common_SDL_Tools::preInitializeVideo (const struct Common_SDL_VideoConfiguration& configuration_in,
-                                      const std::string& caption_in)
+Common_SDL_Tools::preInitializeVideo (const struct Common_SDL_VideoConfiguration& configuration_in
+#if defined (SDL_USE)
+                                      ,const std::string& caption_in)
+#else
+                                      )
+#endif // SDL_USE
 {
   COMMON_TRACE (ACE_TEXT ("Common_SDL_Tools::preInitializeVideo"));
 
@@ -77,9 +81,9 @@ Common_SDL_Tools::preInitializeVideo (const struct Common_SDL_VideoConfiguration
   // set flags passed to SDL_StartEventLoop
   int result = -1;
 #if defined (SDL_USE)
-  Uint32 flags = 0;
+  Uint32 video_flags_i = configuration_in.video_flags;
   result = SDL_VideoInit (video_driver.c_str (), // driver name
-                          flags);
+                          video_flags_i);
   if (result < 0)
 #elif defined (SDL2_USE)
   result = SDL_VideoInit (video_driver.c_str ()); // driver name
@@ -93,10 +97,10 @@ Common_SDL_Tools::preInitializeVideo (const struct Common_SDL_VideoConfiguration
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to SDL_VideoInit(\"%s\", %x): \"%s\", aborting\n"),
                 ACE_TEXT (video_driver.c_str ()),
-                flags,
+                video_flags_i,
                 ACE_TEXT (SDL_GetError ())));
-    char driver_name[BUFSIZ];
-    SDL_VideoDriverName (driver_name,
+    char driver_name_a[BUFSIZ];
+    SDL_VideoDriverName (driver_name_a,
                          sizeof (char[BUFSIZ]));
 #elif defined (SDL2_USE)
     ACE_DEBUG ((LM_ERROR,
@@ -183,7 +187,7 @@ bool
 Common_SDL_Tools::initializeVideo (const struct Common_SDL_VideoConfiguration& configuration_in,
                                    const std::string& caption_in,
                                    SDL_Surface*& windowSurface_out,
-                                   bool initWindow_in)
+                                   bool initializeWindow_in)
 {
   COMMON_TRACE (ACE_TEXT ("Common_SDL_Tools::initializeVideo"));
 
@@ -191,23 +195,23 @@ Common_SDL_Tools::initializeVideo (const struct Common_SDL_VideoConfiguration& c
   windowSurface_out = NULL;
 
   // sanity check
-  if (!myVideoPreInitialized)
-    if (!preInitializeVideo (configuration_in,
-                             caption_in))
+  if (!Common_SDL_Tools::videoIsPreInitialized)
+    if (!Common_SDL_Tools::preInitializeVideo (configuration_in,
+                                               caption_in))
     {
       ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("failed to Common_SDL_Tools::preInitVideo(), aborting\n")));
+                  ACE_TEXT ("failed to Common_SDL_Tools::preInitializeVideo(), aborting\n")));
       return false;
     } // end IF
-  ACE_ASSERT (myVideoPreInitialized);
+  ACE_ASSERT (Common_SDL_Tools::videoIsPreInitialized);
 
   // set window icon
   RPG_Graphics_GraphicTypeUnion type;
   type.discriminator = RPG_Graphics_GraphicTypeUnion::IMAGE;
   type.image = IMAGE_WM_ICON;
-  RPG_Graphics_t icon_graphic = RPG_GRAPHICS_DICTIONARY_SINGLETON::instance()->get(type);
-  ACE_ASSERT(icon_graphic.type.image == IMAGE_WM_ICON);
-  std::string path = RPG_Graphics_Common_Tools::getGraphicsDirectory();
+  RPG_Graphics_t icon_graphic = RPG_GRAPHICS_DICTIONARY_SINGLETON::instance ()->get(type);
+  ACE_ASSERT (icon_graphic.type.image == IMAGE_WM_ICON);
+  std::string path = RPG_Graphics_Common_Tools::getGraphicsDirectory ();
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR(RPG_GRAPHICS_TILE_IMAGES_SUB);
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
@@ -226,7 +230,7 @@ Common_SDL_Tools::initializeVideo (const struct Common_SDL_VideoConfiguration& c
                   NULL);      // mask (--> everything)
 
   // step3: initialize screen
-  if (initWindow_in)
+  if (initializeWindow_in)
   {
     windowSurface_out = Common_SDL_Tools::initializeScreen (configuration_in);
     if (!windowSurface_out)
@@ -252,8 +256,8 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
   SDL_Surface* result = NULL;
 
   // sanity check
-  char driver[BUFSIZ];
-  if (!SDL_VideoDriverName (driver,
+  char driver_a[BUFSIZ];
+  if (!SDL_VideoDriverName (driver_a,
                             sizeof (char[BUFSIZ])))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -289,24 +293,24 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
 
   // set surface flags
   RPG_Graphics_Surface::SDL_surface_flags =
-      ((video_info_p && video_info_p->hw_available ? SDL_HWSURFACE : SDL_SWSURFACE) |
-       SDL_SRCCOLORKEY | // "This flag turns on color keying for blits from this
-                         // surface. ...Use SDL_SetColorKey to set or clear this
-                         // flag after surface creation."
-       SDL_SRCALPHA);    // "This flag turns on alpha-blending for blits from
-                         // this surface. ...Use SDL_SetAlpha to set or clear
-                         // this flag after surface creation."
+    ((video_info_p && video_info_p->hw_available ? SDL_HWSURFACE : SDL_SWSURFACE) |
+    SDL_SRCCOLORKEY | // "This flag turns on color keying for blits from this
+                      // surface. ...Use SDL_SetColorKey to set or clear this
+                      // flag after surface creation."
+    SDL_SRCALPHA);    // "This flag turns on alpha-blending for blits from
+                      // this surface. ...Use SDL_SetAlpha to set or clear
+                      // this flag after surface creation."
   Uint32 SDL_surface_flags =
-      ((video_info_p && video_info_p->hw_available ? SDL_HWSURFACE : SDL_SWSURFACE) |
-       SDL_ASYNCBLIT | // "...will usually slow down blitting on single CPU
-                       // machines, but may provide a speed increase on SMP
-                       // systems..."
-       SDL_ANYFORMAT | // "...Allow any video depth/pixel-format..."
-       SDL_HWPALETTE | // "...Surface has exclusive palette..."
-       (configuration_in.double_buffer ? SDL_DOUBLEBUF                  : 0) |
-       (configuration_in.use_OpenGL    ? (SDL_OPENGL | SDL_OPENGLBLIT)  : 0) |
-       // *TODO*: implement SDL_RESIZABLE ?
-       (configuration_in.full_screen   ? (SDL_FULLSCREEN | SDL_NOFRAME) : 0));
+    ((video_info_p && video_info_p->hw_available ? SDL_HWSURFACE : SDL_SWSURFACE) |
+    SDL_ASYNCBLIT | // "...will usually slow down blitting on single CPU
+                    // machines, but may provide a speed increase on SMP
+                    // systems..."
+    SDL_ANYFORMAT | // "...Allow any video depth/pixel-format..."
+    SDL_HWPALETTE | // "...Surface has exclusive palette..."
+    (configuration_in.double_buffer ? SDL_DOUBLEBUF                  : 0) |
+    (configuration_in.use_OpenGL    ? (SDL_OPENGL | SDL_OPENGLBLIT)  : 0) |
+    // *TODO*: implement SDL_RESIZABLE ?
+    (configuration_in.full_screen   ? (SDL_FULLSCREEN | SDL_NOFRAME) : 0));
   // get available fullscreen/hardware/... modes
   struct SDL_Rect** modes = SDL_ListModes (NULL,               // use same as videoInfo
                                            SDL_surface_flags); // surface flags
@@ -493,8 +497,8 @@ continue_:
 //                 ACE_TEXT(SDL_GetError())));
 
     return_value =
-        SDL_GL_SetAttribute (SDL_GL_ACCELERATED_VISUAL,
-                             (RPG_GRAPHICS_OPENGL_DEF_HW_ACCELERATION ? 1 : 0));
+      SDL_GL_SetAttribute (SDL_GL_ACCELERATED_VISUAL,
+                           (RPG_GRAPHICS_OPENGL_DEF_HW_ACCELERATION ? 1 : 0));
     failed |= return_value;
     if (return_value)
       ACE_DEBUG ((LM_ERROR,
@@ -642,8 +646,7 @@ Common_SDL_Tools::initializeVideo (const struct Common_SDL_VideoConfiguration& c
 
   // sanity check
   if (!Common_SDL_Tools::videoIsPreInitialized)
-    if (!Common_SDL_Tools::preInitializeVideo (configuration_in,
-                                               caption_in))
+    if (!Common_SDL_Tools::preInitializeVideo (configuration_in))
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("failed to Common_SDL_Tools::preInitializeVideo(), aborting\n")));
@@ -667,34 +670,6 @@ Common_SDL_Tools::initializeVideo (const struct Common_SDL_VideoConfiguration& c
                   configuration_in.screen_colordepth));
       return false;
     } // end IF
-
-    //// set window icon
-    //struct RPG_Graphics_GraphicTypeUnion type;
-    //type.discriminator = RPG_Graphics_GraphicTypeUnion::IMAGE;
-    //type.image = IMAGE_WM_ICON;
-    //RPG_Graphics_t icon_graphic =
-    //  RPG_GRAPHICS_DICTIONARY_SINGLETON::instance ()->get (type);
-    //ACE_ASSERT (icon_graphic.type.image == IMAGE_WM_ICON);
-    //std::string path = RPG_Graphics_Common_Tools::getGraphicsDirectory ();
-    //path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-    //path += ACE_TEXT_ALWAYS_CHAR (RPG_GRAPHICS_TILE_IMAGES_SUB);
-    //path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-    //path += icon_graphic.file;
-    //SDL_Surface* icon_image =
-    //  RPG_Graphics_Surface::load (path,  // graphics file
-    //                              true); // convert to display format
-    //if (!icon_image)
-    //{
-    //  ACE_DEBUG((LM_ERROR,
-    //             ACE_TEXT ("failed to RPG_Graphics_Surface::load(\"%s\",true), aborting\n"),
-    //             ACE_TEXT (path.c_str ())));
-    //  SDL_GL_DeleteContext (GLContextHandle_out); GLContextHandle_out = NULL;
-    //  SDL_DestroyRenderer (rendererHandle_out); rendererHandle_out = NULL;
-    //  SDL_DestroyWindow (windowHandle_out); windowHandle_out = NULL;
-    //  return false;
-    //} // end IF
-    //SDL_SetWindowIcon (windowHandle_out, // window handle
-    //                   icon_image);      // surface
   } // end IF
 
   return true;
@@ -827,8 +802,9 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
 #endif // SDL2_USE || SDL3_USE
 #if defined (SDL2_USE)
   // select a render driver
-  // - use a render driver supporting software rendering
-  Uint32 renderer_flags = SDL_RENDERER_SOFTWARE;
+  Uint32 renderer_flags_i = configuration_in.video_flags;
+  if (!renderer_flags_i)
+    renderer_flags_i = SDL_RENDERER_SOFTWARE;
   int number_of_render_drivers = SDL_GetNumRenderDrivers ();
   int index = 0;
   while (index < number_of_render_drivers)
@@ -842,8 +818,8 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
                   ACE_TEXT (SDL_GetError ())));
       return false;
     } // end IF
-    if (((render_driver_info_s.flags & renderer_flags) == renderer_flags) &&
-        ((render_driver_info_s.flags & SDL_RENDERER_SOFTWARE) == SDL_RENDERER_SOFTWARE))
+    if (((render_driver_info_s.flags & renderer_flags_i) == renderer_flags_i) ||
+        ((renderer_flags_i & SDL_RENDERER_SOFTWARE) && (render_driver_info_s.flags & SDL_RENDERER_SOFTWARE))) // fallback
     {
       // SDL_SetHint (ACE_TEXT_ALWAYS_CHAR (SDL_HINT_RENDER_DRIVER),
       //              render_driver_info_s.name);
@@ -855,14 +831,18 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
     ++index;
   } // end WHILE
 #elif defined (SDL3_USE)
-  SDL_SetHint (ACE_TEXT_ALWAYS_CHAR (SDL_HINT_RENDER_DRIVER),
-               ACE_TEXT_ALWAYS_CHAR ("software"));
+  if (configuration_in.video_flags & SDL_RENDERER_ACCELERATED)
+    SDL_SetHint (ACE_TEXT_ALWAYS_CHAR (SDL_HINT_RENDER_DRIVER),
+                 ACE_TEXT_ALWAYS_CHAR ("gpu"));
+  else
+    SDL_SetHint (ACE_TEXT_ALWAYS_CHAR (SDL_HINT_RENDER_DRIVER),
+                 ACE_TEXT_ALWAYS_CHAR ("software"));
 #endif // SDL2_USE || SDL3_USE
 
   // open SDL window
-  Uint32 flags_i = 0;//SDL_WINDOW_SHOWN;
+  Uint32 window_flags_i = configuration_in.window_flags;
   if (configuration_in.use_OpenGL)
-    flags_i |= SDL_WINDOW_OPENGL;
+    window_flags_i |= SDL_WINDOW_OPENGL;
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 #else
@@ -883,20 +863,22 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
 #if defined (SDL2_USE)
   // result_2 = SDL_CreateWindowAndRenderer (configuration_in.screen_width,
   //                                         configuration_in.screen_height,
-  //                                         flags_i,
+  //                                         window_flags_i,
   //                                         &window_out,
   //                                         &renderer_out);
   window_out = SDL_CreateWindow (caption_in.c_str (),
                                  SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                  configuration_in.screen_width,
                                  configuration_in.screen_height,
-                                 flags_i);
+                                 window_flags_i);
   ACE_ASSERT (window_out);
-  renderer_out = SDL_CreateSoftwareRenderer (SDL_GetWindowSurface (window_out));
+  renderer_out =
+    (renderer_flags_i == SDL_RENDERER_SOFTWARE) ? SDL_CreateSoftwareRenderer (SDL_GetWindowSurface (window_out))
+                                                : SDL_CreateRenderer (window_out, index, renderer_flags_i);
   if (!renderer_out)
   {
     ACE_DEBUG ((LM_ERROR,
-               ACE_TEXT ("failed to SDL_CreateSoftwareRenderer(): \"%s\", aborting\n"),
+               ACE_TEXT ("failed to SDL_Create[Software]Renderer(): \"%s\", aborting\n"),
                ACE_TEXT (SDL_GetError ())));
     return false;
   } // end IF
@@ -904,19 +886,21 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
   // result_2 = SDL_CreateWindowAndRenderer (caption_in.c_str (),
   //                                         configuration_in.screen_width,
   //                                         configuration_in.screen_height,
-  //                                         flags_i,
+  //                                         window_flags_i,
   //                                         &window_out,
   //                                         &renderer_out);
   window_out = SDL_CreateWindow (caption_in.c_str (),
                                  configuration_in.screen_width,
                                  configuration_in.screen_height,
-                                 flags_i);
+                                 window_flags_i);
   ACE_ASSERT (window_out);
-  renderer_out = SDL_CreateSoftwareRenderer (SDL_GetWindowSurface (window_out));
+  renderer_out =
+    (renderer_flags_i == SDL_RENDERER_SOFTWARE) ? SDL_CreateSoftwareRenderer (SDL_GetWindowSurface (window_out))
+                                                : SDL_CreateRenderer (window_out, index, renderer_flags_i);
   if (!renderer_out)
   {
     ACE_DEBUG ((LM_ERROR,
-               ACE_TEXT ("failed to SDL_CreateSoftwareRenderer(): \"%s\", aborting\n"),
+               ACE_TEXT ("failed to SDL_Create[Software]Renderer(): \"%s\", aborting\n"),
                ACE_TEXT (SDL_GetError ())));
     return false;
   } // end IF
@@ -929,7 +913,7 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
                 ACE_TEXT ("failed to SDL_CreateWindow(%d, %d, 0x%x): \"%s\", aborting\n"),
                 configuration_in.screen_width,
                 configuration_in.screen_height,
-                flags_i,
+                window_flags_i,
                 ACE_TEXT (SDL_GetError ())));
     return false;
   } // end IF
@@ -996,6 +980,18 @@ Common_SDL_Tools::initializeScreen (const struct Common_SDL_VideoConfiguration& 
   return true;
 }
 #endif // SDL_USE || SDL2_USE || SDL3_USE
+
+void
+Common_SDL_Tools::finalizeVideo ()
+{
+  COMMON_TRACE (ACE_TEXT ("Common_SDL_Tools::finalizeVideo"));
+
+  if (Common_SDL_Tools::videoIsPreInitialized)
+  {
+    Common_SDL_Tools::videoIsPreInitialized = false;
+    SDL_VideoQuit ();
+  } // end IF
+}
 
 #if defined (SDL_USE)
 std::string

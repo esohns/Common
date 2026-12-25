@@ -32,7 +32,7 @@
 #define COMMON_SDL_EVENT_TIMEOUT              100 // ms
 
 // video
-#if defined(SDL_USE)
+#if defined (SDL_USE)
 #define COMMON_SDL_VIDEO_DRIVER_ENV_VAR       "SDL_VIDEODRIVER"
 #elif defined (SDL2_USE) || defined (SDL3_USE)
 #define COMMON_SDL_VIDEO_DRIVER_ENV_VAR       "SDL_VIDEO_DRIVER"

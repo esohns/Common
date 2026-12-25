@@ -21,6 +21,8 @@
 #ifndef COMMON_SDL_COMMON_H
 #define COMMON_SDL_COMMON_H
 
+#include "SDL_stdinc.h"
+
 #include "common_sdl_defines.h"
 
 struct Common_SDL_VideoConfiguration
@@ -33,6 +35,8 @@ struct Common_SDL_VideoConfiguration
    , use_OpenGL (false)
    , full_screen (false)
    , video_driver (ACE_TEXT_ALWAYS_CHAR (COMMON_SDL_VIDEO_DEFAULT_DRIVER_NAME))
+   , video_flags (0)
+   , window_flags (0)
 #if defined (_DEBUG)
    , debug (false)
 #endif // _DEBUG
@@ -46,6 +50,8 @@ struct Common_SDL_VideoConfiguration
   bool        use_OpenGL;
   bool        full_screen;
   std::string video_driver; // [wayland|x11|directx|windib|...]
+  Uint32      video_flags; // or renderer-
+  Uint32      window_flags;
 #if defined (_DEBUG)
   bool        debug;
 #endif // _DEBUG

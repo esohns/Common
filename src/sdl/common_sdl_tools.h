@@ -34,16 +34,17 @@
 class Common_SDL_Tools
 {
  public:
+#if defined (SDL_USE)
   static bool preInitializeVideo (const struct Common_SDL_VideoConfiguration&, // configuration
                                   const std::string&);                         // window/icon caption
-#if defined (SDL_USE)
   static bool initializeVideo (const struct Common_SDL_VideoConfiguration&, // configuration
                                const std::string&,                          // window/icon caption
                                SDL_Surface*&,                               // return value: window surface
                                bool = true);                                // initialize window surface ?
   static SDL_Surface* initializeScreen (const struct Common_SDL_VideoConfiguration&); // configuration
 #elif defined (SDL2_USE) || defined (SDL3_USE)
-  static bool initializeVideo (const struct Common_SDL_VideoConfiguration&, // configuration
+   static bool preInitializeVideo (const struct Common_SDL_VideoConfiguration&); // configuration
+   static bool initializeVideo (const struct Common_SDL_VideoConfiguration&, // configuration
                                const std::string&,                          // window/icon caption
                                SDL_Window*&,                                // return value: window handle
                                SDL_Renderer*&,                              // return value: renderer handle
@@ -55,16 +56,20 @@ class Common_SDL_Tools
                                 SDL_Renderer*&,                              // return value: renderer handle
                                 SDL_GLContext&);                             // return value: main GL context handle
 #endif // SDL_USE || SDL2_USE || SDL3_USE
+  static void finalizeVideo ();
 
+  // keyboard
 #if defined (SDL_USE)
   static std::string keyToString (const SDL_keysym&);
 #elif defined (SDL2_USE) || defined (SDL3_USE)
   static std::string keyToString (const SDL_Keysym&);
 #endif // SDL_USE || SDL2_USE || SDL3_USE
 
+  // color
   static struct SDL_Color colorToSDLColor (Uint32,                         // RGBA value (SDL format)
                                            const struct SDL_PixelFormat&); // (target) pixel format
 
+  // rectangle
   static SDL_Rect boundingBox (const struct SDL_Rect&,  // rect 1
                                const struct SDL_Rect&); // rect 2
   static SDL_Rect intersect (const struct SDL_Rect&,    // rect 1

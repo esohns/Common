@@ -34,14 +34,14 @@
 
 #include "common_log_tools.h"
 
-#define WIDTH       800
-#define HEIGHT      400
+#define WIDTH       1024
+#define HEIGHT      768
 #define SAMPLE_RATE 44100
 #define FFT_SIZE    2048
 #define NUM_BINS    (FFT_SIZE / 2 + 1)
 
 #define MIN_FREQ    20.0
-#define MAX_FREQ    20000.0
+#define MAX_FREQ    22050.0
 #define MIN_DB      -90.0
 #define MAX_DB      0.0
 
@@ -252,15 +252,28 @@ do_work ()
   } // end IF
   SDL_PauseAudioDevice (capture_device, 0);
 
-  SDL_Window* window =
-    SDL_CreateWindow (ACE_TEXT_ALWAYS_CHAR ("SDL Audio Waterfall Plot"),
-                      SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                      WIDTH, HEIGHT,
-                      SDL_WINDOW_SHOWN);
-  ACE_ASSERT (window);
-  SDL_Renderer* renderer =
-    SDL_CreateRenderer (window, -1, SDL_RENDERER_ACCELERATED);
-  ACE_ASSERT (renderer);
+  struct Common_SDL_VideoConfiguration sdl_video_configuration;
+  sdl_video_configuration.screen_width = WIDTH;
+  sdl_video_configuration.screen_height = HEIGHT;
+  sdl_video_configuration.video_flags = SDL_RENDERER_ACCELERATED;
+  sdl_video_configuration.window_flags = SDL_WINDOW_SHOWN;
+  SDL_Window* window = NULL;
+  SDL_Renderer* renderer = NULL;
+  SDL_GLContext gl_context;
+  if (!Common_SDL_Tools::initializeVideo (sdl_video_configuration,
+                                          Common_File_Tools::executable.c_str (),
+                                          window,
+                                          renderer,
+                                          gl_context,
+                                          true))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to Common_SDL_Tools::initializeVideo(), returning\n")));
+    SDL_CloseAudioDevice (capture_device);
+    SDL_Quit ();
+    return;
+  } // end IF
+  ACE_ASSERT (window && renderer);
   SDL_Texture* texture = SDL_CreateTexture (renderer,
                                             SDL_PIXELFORMAT_ARGB8888,
                                             SDL_TEXTUREACCESS_STREAMING,
@@ -290,7 +303,7 @@ do_work ()
   ACE_INT16 pcm_buffer_a[FFT_SIZE];
   double magnitudes_db_a[NUM_BINS];
 
-  int running = 1;
+  bool running = true;
   int result;
   SDL_Event event;
   // 3. Capture, process, and render audio in real time
@@ -301,7 +314,13 @@ do_work ()
     {
       while (SDL_PollEvent (&event))
       {
-        if (event.type == SDL_QUIT) running = 0;
+        if (event.type == SDL_QUIT)
+          running = false;
+        else if (event.type == SDL_KEYDOWN)
+        {
+          if (event.key.keysym.sym == SDLK_ESCAPE)
+            running = false;
+        } // end IF
       } // end WHILE
       if (!running)
         break;
@@ -387,6 +406,7 @@ do_work ()
   SDL_DestroyTexture (texture);
   SDL_DestroyRenderer (renderer);
   SDL_DestroyWindow (window);
+  Common_SDL_Tools::finalizeVideo ();
   SDL_Quit ();
 }
 
