@@ -292,14 +292,14 @@ ACE_TMAIN (int argc_in,
     Common_File_Tools::getWorkingDirectory();
   bool trace_information_b = false;
 
-  if (!do_processArguments (argc_in,
-                            argv_in,
-                            executable_file_path_string,
-                            arguments_string,
-                            log_to_file,
-                            halt_before_exec_b,
-                            working_directory_string,
-                            trace_information_b))
+  if (!do_process_arguments (argc_in,
+                             argv_in,
+                             executable_file_path_string,
+                             arguments_string,
+                             log_to_file,
+                             halt_before_exec_b,
+                             working_directory_string,
+                             trace_information_b))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
