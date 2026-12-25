@@ -1,6 +1,7 @@
-
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
+
+############## definitions ###############
 
 if (UNIX)
  if (CURSES_SUPPORT)
@@ -15,25 +16,43 @@ endif ()
 
 ############## includes ###############
 
+include_directories (${CMAKE_CURRENT_BINARY_DIR}/../../..)
+if (WIN32)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../3rd_party/msvc)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../include)
+endif (WIN32)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../src/ui)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
-include_directories (${CMAKE_CURRENT_BINARY_DIR}/../../..)
-
 ############## next target ###############
 set (EXECUTABLE curses)
+
 set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
      test_i.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
 add_executable (${EXECUTABLE}
-                EXCLUDE_FROM_ALL
-                ${${EXECUTABLE}_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
+
+target_sources (${EXECUTABLE}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE}_EXE_SRCS})
+
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonTimer)
+add_dependencies (${EXECUTABLE} CommonUI)
+add_dependencies (${EXECUTABLE} CommonUI_Curses)
+
+add_dependencies (${EXECUTABLE} Common_Test_I)
 
 target_link_libraries (${EXECUTABLE} PUBLIC ${CURSES_LIBRARIES})
 
@@ -65,8 +84,7 @@ endif (WIN32)
 
 ################ launchers ###############
 
-set (ARGS "-t")
-
+set (ARGS "-l -t")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
@@ -74,7 +92,7 @@ if (UNIX)
                          ARGS ${ARGS}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
-                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/curses
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT})
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
@@ -85,15 +103,17 @@ elseif (WIN32)
                          ARGS ${ARGS}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
-                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/curses
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT})
 endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
-          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/curses)
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+          COMMAND ${COMMAND} -l -t
+          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+if (WIN32)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

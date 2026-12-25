@@ -8,12 +8,10 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 ############## next target ################
 set (EXECUTABLE base64)
+
 set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
-#     stdafx.h
-#     ../test_u_common.h
-#     ../test_u_defines.h
-#     targetver.h
+     stdafx.h
      test_u.cpp)
 
 #cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
@@ -57,7 +55,9 @@ install (TARGETS ${EXECUTABLE}
 #-----------------------------------------
 
 if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}.exe" COMMAND)
  create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
                          ARGS "-l -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
@@ -66,25 +66,26 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
- file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
- set (RUNTIME_LIBRARY_DIRS_LIST "")
- #guess_runtime_library_dirs (RUNTIME_LIBRARY_DIRS_LIST)
- #message (STATUS "RUNTIME_LIBRARY_DIRS_LIST: ${RUNTIME_LIBRARY_DIRS_LIST}")
- file (TO_CMAKE_PATH ${wxWidgets_LIB_DIR} WXWIDGETS_LIB_PATH)
+ file (TO_NATIVE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
+ file (TO_NATIVE_PATH ${wxWidgets_LIB_DIR} WXWIDGETS_LIB_PATH)
+ string (REPLACE "\\" "\\\\" WXWIDGETS_LIB_PATH ${WXWIDGETS_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS "-l -t"
 #                        FORWARD_ARGS
-                         RUNTIME_LIBRARY_DIRS ${WXWIDGETS_LIB_PATH} ${ACE_LIB_PATH}
+                         RUNTIME_LIBRARY_DIRS ${WXWIDGETS_LIB_PATH}
+                                              ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
                          ENVIRONMENT foo=bar)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE} -l -t
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
-
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+if (WIN32)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${WXWIDGETS_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${WXWIDGETS_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

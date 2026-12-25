@@ -19,7 +19,7 @@ elseif (WIN32)
   set (CEF_INCLUDE_DIRS "$ENV{LIB_ROOT}/cefcapi/cef_extracted")
   set (CEF_LIBRARIES "${CEF_LIBRARY};${CEF_DLL_WRAPPER_LIBRARY}")
   set (CEF_BIN_DIR "$ENV{LIB_ROOT}/cefcapi/cef_extracted/${CMAKE_BUILD_TYPE}")
- endif (CEF_LIBRARY)
+ endif (CEF_LIBRARY AND CEF_DLL_WRAPPER_LIBRARY)
 endif ()
 
 if (CEF_FOUND)

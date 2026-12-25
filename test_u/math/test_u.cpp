@@ -11,6 +11,10 @@
 #include "ace/Get_Opt.h"
 #include "ace/Profile_Timer.h"
 
+#if defined (HAVE_CONFIG_H)
+#include "Common_config.h"
+#endif // HAVE_CONFIG_H
+
 #include "common_log_tools.h"
 
 #include "common_timer_tools.h"

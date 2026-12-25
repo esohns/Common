@@ -29,6 +29,10 @@ if (STB_IMAGE_SUPPORT)
  include_directories (${STB_IMAGE_INCLUDE_DIRS})
 endif (STB_IMAGE_SUPPORT)
 
+include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
+if (WIN32)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+endif (WIN32)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/gl)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/image)
@@ -36,10 +40,9 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
-
 ############## next target ###############
 set (EXECUTABLE vulkan)
+
 set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
@@ -49,11 +52,23 @@ set (${EXECUTABLE}_EXE_SRCS
      test_i_vulkan_common.h
      test_i_vulkan_defines.h)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
 add_executable (${EXECUTABLE}
-                EXCLUDE_FROM_ALL
-                ${${EXECUTABLE}_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
+
+target_sources (${EXECUTABLE}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE}_EXE_SRCS})
+
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonTimer)
+
+add_dependencies (${EXECUTABLE} Common_Test_I)
 
 if (WIN32)
  target_link_libraries (${EXECUTABLE} PUBLIC winmm.lib)
@@ -69,9 +84,6 @@ target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
 
 target_link_libraries (${EXECUTABLE} PUBLIC Common)
 target_link_libraries (${EXECUTABLE} PUBLIC CommonLog)
-#if (OPENGL_SUPPORT)
-# target_link_libraries (${EXECUTABLE} PUBLIC CommonOpenGL)
-#endif (OPENGL_SUPPORT)
 target_link_libraries (${EXECUTABLE} PUBLIC CommonTimer)
 
 target_link_libraries (${EXECUTABLE} PUBLIC Common_Test_I)
@@ -99,7 +111,7 @@ install (FILES share/viking_room.obj share/viking_room.png share/vulkan_logo.png
 
 ################ launchers ###############
 
-set (ARGS "-t")
+set (ARGS "-l -t")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
@@ -130,9 +142,11 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+if (WIN32)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GLFW_LIB_PATH};PATH=path_list_append:${PNG_LIB_PATH};PATH=path_list_append:${ASSIMP_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${GLFW_LIB_PATH};${PNG_LIB_PATH};${ASSIMP_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

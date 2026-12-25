@@ -190,8 +190,8 @@ fallback:
       return result;
     } // end IF
     result +=
-        ACE_TEXT_ALWAYS_CHAR (ACE::basename (filename.c_str (),
-                                             ACE_DIRECTORY_SEPARATOR_CHAR));
+      ACE_TEXT_ALWAYS_CHAR (ACE::basename (filename.c_str (),
+                                           ACE_DIRECTORY_SEPARATOR_CHAR));
     result += ACE_TEXT_ALWAYS_CHAR (COMMON_LOG_FILENAME_SUFFIX);
 
     return result;

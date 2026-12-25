@@ -18,7 +18,10 @@ endif (UNIX)
 if (LIBXML2_SUPPORT)
  include_directories (${LIBXML2_INCLUDE_DIRS})
 endif (LIBXML2_SUPPORT)
+
+include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
 if (WIN32)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../include)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../3rd_party/msvc)
 endif (WIN32)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
@@ -30,82 +33,127 @@ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/timer)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
-
 ############## next target ###############
-set (parser_EXE_SRCS
+set (EXECUTABLE parser)
+
+set (${EXECUTABLE}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_i_common.h
-#     ../test_i_defines.h
      test_i.cpp)
 
-set (parser_2_EXE_SRCS
+set (EXECUTABLE_2 parser_2)
+
+set (${EXECUTABLE_2}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_i_common.h
-#     ../test_i_defines.h
      test_i_2.cpp)
 
-set (parser_3_EXE_SRCS
+set (EXECUTABLE_3 parser_3)
+
+set (${EXECUTABLE_3}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_i_common.h
-#     ../test_i_defines.h
      test_i_3.cpp)
 
-set (parser_4_EXE_SRCS
+set (EXECUTABLE_4 parser_4)
+
+set (${EXECUTABLE_4}_EXE_SRCS
 #     stdafx.cpp
      stdafx.h
-#     ../test_i_common.h
-#     ../test_i_defines.h
      test_i_4.cpp)
 
-#cmake_policy (SET CMP0065 OLD) # do not add flags to export symbols from executables without the ENABLE_EXPORTS target property
-set (EXECUTABLE parser)
-set (EXECUTABLE_2 parser_2)
-set (EXECUTABLE_3 parser_3)
-set (EXECUTABLE_4 parser_4)
 add_executable (${EXECUTABLE}
-                EXCLUDE_FROM_ALL
-                ${parser_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
 add_executable (${EXECUTABLE_2}
-                EXCLUDE_FROM_ALL
-                ${parser_2_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
 add_executable (${EXECUTABLE_3}
-                EXCLUDE_FROM_ALL
-                ${parser_3_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
 add_executable (${EXECUTABLE_4}
-                EXCLUDE_FROM_ALL
-                ${parser_4_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
 set_property (TARGET ${EXECUTABLE_2} PROPERTY FOLDER "test_i")
 set_property (TARGET ${EXECUTABLE_3} PROPERTY FOLDER "test_i")
 set_property (TARGET ${EXECUTABLE_4} PROPERTY FOLDER "test_i")
 
+target_sources (${EXECUTABLE}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE}_EXE_SRCS})
+target_sources (${EXECUTABLE_2}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE_2}_EXE_SRCS})
+target_sources (${EXECUTABLE_3}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE_3}_EXE_SRCS})
+target_sources (${EXECUTABLE_4}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE_4}_EXE_SRCS})
+
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonParser)
+add_dependencies (${EXECUTABLE} CommonParser_Bencoding)
+add_dependencies (${EXECUTABLE} CommonTimer)
+
+#add_dependencies (${EXECUTABLE} Common_Test_I)
+
 target_link_libraries (${EXECUTABLE} ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE} CommonLog)
 target_link_libraries (${EXECUTABLE} Common)
+target_link_libraries (${EXECUTABLE} CommonLog)
 target_link_libraries (${EXECUTABLE} CommonParser)
 target_link_libraries (${EXECUTABLE} CommonParser_Bencoding)
 target_link_libraries (${EXECUTABLE} CommonTimer)
 
+#add_dependencies (${EXECUTABLE_2} ACE)
+
+add_dependencies (${EXECUTABLE_2} Common)
+add_dependencies (${EXECUTABLE_2} CommonLog)
+add_dependencies (${EXECUTABLE_2} CommonParser)
+add_dependencies (${EXECUTABLE_2} CommonParser_Bencoding)
+add_dependencies (${EXECUTABLE_2} CommonTimer)
+
+#add_dependencies (${EXECUTABLE_2} Common_Test_I)
+
 target_link_libraries (${EXECUTABLE_2} ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE_2} CommonLog)
 target_link_libraries (${EXECUTABLE_2} Common)
+target_link_libraries (${EXECUTABLE_2} CommonLog)
 target_link_libraries (${EXECUTABLE_2} CommonParser)
 target_link_libraries (${EXECUTABLE_2} CommonParser_Bencoding)
 target_link_libraries (${EXECUTABLE_2} CommonTimer)
 
+#add_dependencies (${EXECUTABLE_3} ACE)
+
+add_dependencies (${EXECUTABLE_3} Common)
+add_dependencies (${EXECUTABLE_3} CommonLog)
+add_dependencies (${EXECUTABLE_3} CommonParser)
+add_dependencies (${EXECUTABLE_3} CommonParser_M3U)
+add_dependencies (${EXECUTABLE_3} CommonTimer)
+
+#add_dependencies (${EXECUTABLE_3} Common_Test_I)
+
 target_link_libraries (${EXECUTABLE_3} ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE_3} CommonLog)
 target_link_libraries (${EXECUTABLE_3} Common)
+target_link_libraries (${EXECUTABLE_3} CommonLog)
 target_link_libraries (${EXECUTABLE_3} CommonParser)
 target_link_libraries (${EXECUTABLE_3} CommonParser_M3U)
 target_link_libraries (${EXECUTABLE_3} CommonTimer)
+
+#add_dependencies (${EXECUTABLE_4} ACE)
+
+add_dependencies (${EXECUTABLE_4} Common)
+add_dependencies (${EXECUTABLE_4} CommonLog)
+add_dependencies (${EXECUTABLE_4} CommonTimer)
+
+#add_dependencies (${EXECUTABLE_4} Common_Test_I)
 
 if (LIBXML2_SUPPORT)
  target_link_libraries (${EXECUTABLE_4} "${LIBXML2_LIBRARIES}")
@@ -113,8 +161,8 @@ endif (LIBXML2_SUPPORT)
 
 target_link_libraries (${EXECUTABLE_4} ${ACE_LIBRARY})
 
-target_link_libraries (${EXECUTABLE_4} CommonLog)
 target_link_libraries (${EXECUTABLE_4} Common)
+target_link_libraries (${EXECUTABLE_4} CommonLog)
 target_link_libraries (${EXECUTABLE_4} CommonTimer)
 
 # add PCH
@@ -179,12 +227,8 @@ elseif (WIN32)
   file (TO_CMAKE_PATH "${GTK_LIB_DIRS}" GTK_LIB_PATH)
  endif (GTK_SUPPORT)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
-
-# endif (VCPKG_USE)
- set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                           ${LIBICONV_LIB_PATH}
+ set (RUNTIME_LIBRARY_DIRS ${LIBICONV_LIB_PATH}
                            ${LIBXML2_LIB_PATH}
-                           ${GTK_LIB_PATH}
                            ${ACE_LIB_PATH})
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
@@ -200,7 +244,6 @@ create_target_launcher (${EXECUTABLE}
                         ARGS "-f share/test.txt -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                                             ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 create_target_launcher (${EXECUTABLE_2}
@@ -208,7 +251,6 @@ create_target_launcher (${EXECUTABLE_2}
                         ARGS "-f ${ARG_FILE_2} -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                                             ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 create_target_launcher (${EXECUTABLE_3}
@@ -216,7 +258,6 @@ create_target_launcher (${EXECUTABLE_3}
                         ARGS "-f share/test_3.m3u -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                                             ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 create_target_launcher (${EXECUTABLE_4}
@@ -224,37 +265,46 @@ create_target_launcher (${EXECUTABLE_4}
                         ARGS "-f share/test_4.xml -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                                             ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
+          COMMAND ${COMMAND} -f share/test.txt -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
+if (WIN32)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${LIBICONV_LIB_PATH};PATH=path_list_append:${LIBXML2_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${LIBICONV_LIB_PATH};PATH=${LIBXML2_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)
 
 add_test (NAME ${EXECUTABLE_2}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE_2}
+          COMMAND ${COMMAND_2} -f ${ARG_FILE_2} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-set_tests_properties (${EXECUTABLE_2}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
+if (WIN32)
+ set_tests_properties (${EXECUTABLE_2}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${LIBICONV_LIB_PATH};PATH=path_list_append:${LIBXML2_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${LIBICONV_LIB_PATH};PATH=${LIBXML2_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)
 
 add_test (NAME ${EXECUTABLE_3}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE_3}
+          COMMAND ${COMMAND_3} -f share/test_3.m3u -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-set_tests_properties (${EXECUTABLE_3}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
+if (WIN32)
+ set_tests_properties (${EXECUTABLE_3}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${LIBICONV_LIB_PATH};PATH=path_list_append:${LIBXML2_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${LIBICONV_LIB_PATH};PATH=${LIBXML2_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)
 
 add_test (NAME ${EXECUTABLE_4}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE_4}
+          COMMAND ${COMMAND_4} -f share/test_4.xml -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-set_tests_properties (${EXECUTABLE_4}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+if (WIN32)
+ set_tests_properties (${EXECUTABLE_4}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${LIBICONV_LIB_PATH};PATH=path_list_append:${LIBXML2_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${LIBICONV_LIB_PATH};PATH=${LIBXML2_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

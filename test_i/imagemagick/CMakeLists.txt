@@ -13,11 +13,14 @@ add_compile_options (${MAGICK_CXX_FLAGS})
 
 include_directories (${ImageMagick_INCLUDE_DIRS})
 
+include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
+if (WIN32)
+ include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+endif (WIN32)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/image)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
 
-include_directories (${CMAKE_CURRENT_BINARY_DIR}/..)
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 ############## next target ###############
@@ -29,15 +32,30 @@ set (${EXECUTABLE}_EXE_SRCS
      test_i.cpp)
 
 add_executable (${EXECUTABLE}
-                EXCLUDE_FROM_ALL
-                ${${EXECUTABLE}_EXE_SRCS})
+                EXCLUDE_FROM_ALL)
+
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
+
+target_sources (${EXECUTABLE}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE}_EXE_SRCS})
+
+#add_dependencies (${EXECUTABLE} ACE)
+
+add_dependencies (${EXECUTABLE} Common)
+add_dependencies (${EXECUTABLE} CommonImage)
+add_dependencies (${EXECUTABLE} CommonLog)
+add_dependencies (${EXECUTABLE} CommonTimer)
+
+#add_dependencies (${EXECUTABLE} Common_Test_I)
 
 ############## definitions ###############
 add_link_options (${MAGICK_LD_FLAGS})
 
 ############## libraries ###############
 target_link_libraries (${EXECUTABLE} PUBLIC ${CMAKE_THREAD_LIBS_INIT})
+
 target_link_libraries (${EXECUTABLE} PUBLIC ${ImageMagick_LIBRARIES})
 
 target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
@@ -63,7 +81,7 @@ if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f share/oak-tree.png -t"
+                         ARGS "-f share/oak-tree.png -l -t"
 #                          FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -75,27 +93,26 @@ elseif (WIN32)
  file (TO_CMAKE_PATH "${ffmpeg_LIB_DIR}" FFMPEG_LIB_PATH)
  file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_LIB_PATH)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
- set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                           ${VCPKG_BIN_PATH}
-                           ${FFMPEG_LIB_PATH}
-                           ${IMAGEMAGICK_LIB_PATH}
-                           ${ACE_LIB_PATH})
  set (ENVIRONMENT_MAGICK "MAGICK_CODER_MODULE_PATH=${IMAGEMAGICK_LIB_PATH}\\\\modules\\\\coders")
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f share\\\\oak-tree.png -t"
+                         ARGS "-f share\\\\oak-tree.png -l -t"
 #                          FORWARD_ARGS
-                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
+                         RUNTIME_LIBRARY_DIRS ${VCPKG_BIN_PATH}
+                                              ${FFMPEG_LIB_PATH}
+                                              ${IMAGEMAGICK_LIB_PATH}
+                                              ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT_MAGICK})
 endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${PROJECT_BINARY_DIR}/${EXECUTABLE}
+          COMMAND ${COMMAND} -f share/oak-tree.png -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
-
-set_tests_properties (${EXECUTABLE}_test
-                      PROPERTIES
-                      ENVIRONMENT "PATH=D:\\projects\\ATCD\\ACE\\lib;D:\\projects\\gtk\\bin;D:\\projects\\libglade\\bin;D:\\projects\\libxml2-2.9.1\\.libs;G:\\software\\Development\\dll;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\..\\libCommon\\cmake\\src\\ui\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\Debug;${PROJECT_SOURCE_DIR}\\cmake\\src\\modules\\dev\\Debug;${PROJECT_SOURCE_DIR}\\..\\libACENetwork\\cmake\\src\\Debug;%PATH%")
-#PATH=%PATH%;$(ProjectDir)..\..\..\..\ATCD\ACE\lib;$(ProjectDir)..\..\..\..\gtk3\bin;$(ProjectDir)..\..\..\..\libav-11.7\libavcodec;$(ProjectDir)..\..\..\..\libav-11.7\libavresample;$(ProjectDir)..\..\..\..\libav-11.7\libavutil;$(ProjectDir)..\..\..\..\libCommon\cmake\src\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\err\Debug;$(ProjectDir)..\..\..\..\libCommon\cmake\src\ui\Debug;$(ProjectDir)..\..\src\Debug;$(ProjectDir)..\..\src\modules\dev\Debug;$(ProjectDir)..\..\src\modules\vis\Debug
+if (WIN32)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${VCPKG_BIN_PATH};PATH=path_list_append:${FFMPEG_LIB_PATH};PATH=path_list_append:${IMAGEMAGICK_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${VCPKG_BIN_PATH};${FFMPEG_LIB_PATH};${IMAGEMAGICK_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

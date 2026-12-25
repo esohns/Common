@@ -1,5 +1,6 @@
 #include "stdafx.h"
 
+#undef N_
 //#include "torch/script.h"
 #include "torch/torch.h"
 

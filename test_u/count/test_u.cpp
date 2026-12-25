@@ -30,7 +30,12 @@
 #include "ace/Log_Msg.h"
 #include "ace/Time_Value.h"
 
+#if defined (HAVE_CONFIG_H)
+#include "Common_config.h"
+#endif // HAVE_CONFIG_H
+
 #include "common_counter.h"
+#include "common_file_tools.h"
 #include "common_tools.h"
 
 #include "common_log_tools.h"
@@ -65,6 +70,10 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l          : log to file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-t          : trace information [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
@@ -74,18 +83,20 @@ do_print_usage (const std::string& programName_in)
 bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR* argv_in[], // cannot be const...
+                      bool& logToFile_out,
                       enum Test_U_Common_Count_ModeType& mode_out,
                       bool& traceInformation_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
   // initialize results
+  logToFile_out = false;
   mode_out = TEST_U_COMMON_COUNT_MODE_COUNTDOWN;
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("t"),
+                               ACE_TEXT ("lt"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -96,6 +107,11 @@ do_process_arguments (int argc_in,
   {
     switch (option_i)
     {
+      case 'l':
+      {
+        logToFile_out = true;
+        break;
+      }
       case 't':
       {
         traceInformation_out = true;
@@ -235,13 +251,17 @@ ACE_TMAIN (int argc_in,
 #else
   Common_Tools::initialize (false); // RNG ?
 #endif // ACE_WIN32 || ACE_WIN64
+  //Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
 
+  bool log_to_file_b = false;
   enum Test_U_Common_Count_ModeType mode_type_e =
     TEST_U_COMMON_COUNT_MODE_COUNTDOWN;
   bool trace_information_b = false;
+  std::string log_file_name;
 
   if (!do_process_arguments (argc_in,
                              argv_in,
+                             log_to_file_b,
                              mode_type_e,
                              trace_information_b))
   {
@@ -251,12 +271,15 @@ ACE_TMAIN (int argc_in,
   } // end IF
 
   // step1d: initialize logging and/or tracing
+  if (log_to_file_b)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
-                                     ACE_TEXT_ALWAYS_CHAR (""),  // log file name
-                                     false,                      // log to syslog ?
-                                     false,                      // trace messages ?
-                                     trace_information_b,        // debug messages ?
-                                     NULL))                      // logger ?
+                                     log_file_name,       // log file name
+                                     false,               // log to syslog ?
+                                     false,               // trace messages ?
+                                     trace_information_b, // debug messages ?
+                                     NULL))               // logger ?
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to Common_Log_Tools::initialize(), aborting\n")));

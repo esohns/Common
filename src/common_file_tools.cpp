@@ -66,7 +66,7 @@ Common_File_Tools::initialize (const std::string& argv0_in)
     ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv0_in.c_str (), ACE_DIRECTORY_SEPARATOR_CHAR_A));
 
   Common_File_Tools::executableBaseDirectory =
-    ACE_TEXT_ALWAYS_CHAR (ACE::dirname (argv0_in.c_str(), ACE_DIRECTORY_SEPARATOR_CHAR_A));
+    ACE_TEXT_ALWAYS_CHAR (ACE::dirname (argv0_in.c_str (), ACE_DIRECTORY_SEPARATOR_CHAR_A));
   ACE_ASSERT (Common_File_Tools::isDirectory (Common_File_Tools::executableBaseDirectory));
 }
 

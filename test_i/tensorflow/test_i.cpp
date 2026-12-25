@@ -34,6 +34,8 @@
 
 #include "common_log_tools.h"
 
+#define TENSORFLOW_MODEL_DEFAULT "slopemodel.pb"
+
 enum Test_I_ModeType
 {
   TEST_I_MODE_C_DEFAULT = 0,
@@ -53,10 +55,10 @@ do_print_usage (const std::string& programName_in)
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
-  //std::string path_root =
-  //  Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-  //                                                    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
-  //                                                    false);
+  std::string path_root =
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+                                                      false);
 
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
@@ -64,6 +66,17 @@ do_print_usage (const std::string& programName_in)
             << std::endl
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
+            << std::endl;
+  std::string model_file_string = path_root;
+  model_file_string += ACE_DIRECTORY_SEPARATOR_STR_A;
+  model_file_string += ACE_TEXT_ALWAYS_CHAR (TENSORFLOW_MODEL_DEFAULT);
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f          : model file path [")
+            << model_file_string
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l          : log to file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-m          : program mode [")
             << TEST_I_MODE_C_DEFAULT
@@ -78,23 +91,29 @@ do_print_usage (const std::string& programName_in)
 bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
+                      std::string& modelFilePath_out,
+                      bool& logToFile_out,
                       enum Test_I_ModeType& mode_out,
                       bool& traceInformation_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
 
-  //std::string path_root =
-  //  Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-  //                                                    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
-  //                                                    false);
+  std::string path_root =
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+                                                      false);
 
   // initialize results
+  modelFilePath_out = path_root;
+  modelFilePath_out += ACE_DIRECTORY_SEPARATOR_STR_A;
+  modelFilePath_out += ACE_TEXT_ALWAYS_CHAR (TENSORFLOW_MODEL_DEFAULT);
+  logToFile_out = false;
   mode_out = TEST_I_MODE_C_DEFAULT;
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("m:t"),
+                               ACE_TEXT ("f:lm:t"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -105,6 +124,16 @@ do_process_arguments (int argc_in,
   {
     switch (option)
     {
+      case 'f':
+      {
+        modelFilePath_out = ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
+      case 'l':
+      {
+        logToFile_out = true;
+        break;
+      }
       case 'm':
       {
         std::istringstream converter (ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ()),
@@ -159,6 +188,7 @@ inline void deallocator (void* data_in, size_t length_in, void* arg_in) { ::free
 void
 do_work (int argc_in,
          ACE_TCHAR* argv_in[],
+         const std::string& modelFilePath_in,
          enum Test_I_ModeType mode_in)
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
@@ -237,14 +267,14 @@ do_work (int argc_in,
       // load 'frozen' graph (aka 'model')
       uint8_t* data_p = NULL;
       ACE_UINT64 size_i = 0;
-      if (!Common_File_Tools::load (ACE_TEXT_ALWAYS_CHAR ("slopemodel.pb"),
+      if (!Common_File_Tools::load (modelFilePath_in,
                                     data_p,
                                     size_i,
                                     0))
       {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("failed to load model (was: \"%s\"), returning\n"),
-                    ACE_TEXT ("slopemodel.pb")));
+                    ACE_TEXT (modelFilePath_in.c_str ())));
         return;
       } // end IF
       ACE_ASSERT (data_p && size_i);
@@ -266,7 +296,7 @@ do_work (int argc_in,
       {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("failed to import model (was: \"%s\"), returning\n"),
-                    ACE_TEXT ("slopemodel.pb")));
+                    ACE_TEXT (modelFilePath_in.c_str ())));
         TF_DeleteGraph (graph_p);
         TF_DeleteStatus (status_p);
         TF_DeleteBuffer (buffer_p);
@@ -448,7 +478,13 @@ ACE_TMAIN (int argc_in,
   ACE_Profile_Timer process_profile;
   process_profile.start ();
 
-//  Common_Tools::initialize ();
+//#if defined (ACE_WIN32) || defined (ACE_WIN64)
+//  Common_Tools::initialize (false,  // COM ?
+//                            false); // RNG ?
+//#else
+//  Common_Tools::initialize (false); // RNG ?
+//#endif // ACE_WIN32 || ACE_WIN64
+  Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
 
   ACE_High_Res_Timer timer;
   ACE_Time_Value working_time;
@@ -457,10 +493,15 @@ ACE_TMAIN (int argc_in,
   ACE_Time_Value user_time, system_time;
 
   // step1a set defaults
-  //std::string path_root =
-  //  Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-  //                                                    ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
-  //                                                    false);
+  std::string path_root =
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
+                                                      false);
+
+  std::string model_file_string = path_root;
+  model_file_string += ACE_DIRECTORY_SEPARATOR_STR_A;
+  model_file_string += ACE_TEXT_ALWAYS_CHAR (TENSORFLOW_MODEL_DEFAULT);
+  bool log_to_file = false;
   enum Test_I_ModeType mode_type_e = TEST_I_MODE_C_DEFAULT;
   bool trace_information = false;
   std::string log_file_name;
@@ -468,6 +509,8 @@ ACE_TMAIN (int argc_in,
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
+                             model_file_string,
+                             log_to_file,
                              mode_type_e,
                              trace_information))
   {
@@ -475,18 +518,20 @@ ACE_TMAIN (int argc_in,
 
     goto clean;
   } // end IF
-  //if (!Common_File_Tools::isReadable (source_file_path))
-  //{
-  //  ACE_DEBUG ((LM_ERROR,
-  //              ACE_TEXT ("invalid argument(s), aborting\n")));
-  //  do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
-  //  goto clean;
-  //} // end IF
+  if (!Common_File_Tools::isReadable (model_file_string))
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("invalid argument(s), aborting\n")));
+
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+
+    goto clean;
+  } // end IF
 
   // step1c: initialize logging and/or tracing
-  log_file_name =
-    Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
-                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (log_to_file)
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,              // log file name
                                      false,                      // log to syslog ?
@@ -504,6 +549,7 @@ ACE_TMAIN (int argc_in,
   // step2: do actual work
   do_work (argc_in,
            argv_in,
+           model_file_string,
            mode_type_e);
   timer.stop ();
 

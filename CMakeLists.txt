@@ -195,6 +195,10 @@ include (generate_product_version)
 
 ################################################################################
 
+# enable (unit/integration) tests
+include (CTest)
+#enable_testing ()
+
 add_subdirectory (test_u)
 add_subdirectory (test_i)
 

@@ -161,12 +161,6 @@ set_property (TARGET test_u PROPERTY FOLDER "test_u")
 
 # ----------------------------------------
 
-# enable (unit/integration) tests
-include (CTest)
-#enable_testing ()
-
-# ----------------------------------------
-
 if (BUILD_TEST_U)
  if (UNIX)
   add_subdirectory (capabilities)
