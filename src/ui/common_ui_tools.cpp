@@ -2012,7 +2012,7 @@ Common_UI_Tools::getConsoleSize (bool getMaxWindowSize_in)
   ACE_OS::memset (&resolution_s, 0, sizeof (Common_UI_Resolution_t));
 
   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
-  ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
+  ACE_ASSERT (console_h != INVALID_HANDLE_VALUE);
 
   struct _CONSOLE_SCREEN_BUFFER_INFO buffer_s;
   ACE_OS::memset (&buffer_s, 0, sizeof (struct _CONSOLE_SCREEN_BUFFER_INFO));
@@ -2020,11 +2020,34 @@ Common_UI_Tools::getConsoleSize (bool getMaxWindowSize_in)
                                             &buffer_s);
   if (unlikely (result != TRUE))
   {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", aborting\n"),
-                console_h,
-                ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
-    return resolution_s;
+    //ACE_DEBUG ((LM_WARNING,
+    //            ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", falling back\n"),
+    //            console_h,
+    //            ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+
+    // fallback: stdout might be redirected; try opening the active console
+    //           buffer directly
+    console_h = CreateFile (ACE_TEXT_CHAR_TO_TCHAR ("CONOUT$"),
+                            GENERIC_READ | GENERIC_WRITE, 
+                            FILE_SHARE_READ | FILE_SHARE_WRITE, 
+                            NULL,
+                            OPEN_EXISTING,
+                            0,
+                            NULL);
+    if (console_h != INVALID_HANDLE_VALUE)
+    {
+      result = GetConsoleScreenBufferInfo (console_h,
+                                           &buffer_s);
+      CloseHandle (console_h);
+    } // end IF
+    if (result != TRUE)
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", aborting\n"),
+                  console_h,
+                  ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+      return resolution_s;
+    } // end IF
   } // end IF
   resolution_s.cx =
     getMaxWindowSize_in ? buffer_s.dwMaximumWindowSize.X : buffer_s.dwSize.X;
@@ -2078,15 +2101,64 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
 {
   COMMON_TRACE (ACE_TEXT ("Common_UI_Tools::setConsoleSize"));
 
+  bool close_handle_b = false;
   HANDLE console_h = GetStdHandle (STD_OUTPUT_HANDLE);
   ACE_ASSERT (console_h != ACE_INVALID_HANDLE);
 
   struct _CONSOLE_SCREEN_BUFFER_INFO console_info_s;
   ACE_OS::memset (&console_info_s, 0, sizeof (struct _CONSOLE_SCREEN_BUFFER_INFO));
+retry:
   BOOL result = GetConsoleScreenBufferInfo (console_h,
                                             &console_info_s);
-  if (unlikely (result != TRUE))
+  if (unlikely (!close_handle_b && result != TRUE))
   {
+#if defined (_DEBUG)
+    DWORD type = GetFileType (console_h);
+    ACE_TCHAR path_a[MAX_PATH];
+    ACE_OS::memset (path_a, 0, sizeof (ACE_TCHAR[MAX_PATH]));
+    if (type == FILE_TYPE_DISK)
+    {
+      DWORD result = GetFinalPathNameByHandle (console_h,
+                                               path_a,
+                                               sizeof (ACE_TCHAR[MAX_PATH]),
+                                               FILE_NAME_NORMALIZED);
+      if (result == 0)
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to GetFinalPathNameByHandle(%@): \"%s\", continuing\n"),
+                    console_h,
+                    ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+      else
+        ACE_DEBUG ((LM_WARNING,
+                    ACE_TEXT ("stdout is probably redirected (to \"%s\"), falling back\n"),
+                    path_a));
+    } // end IF
+    else
+      ACE_DEBUG ((LM_WARNING,
+                  ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", falling back\n"),
+                  console_h,
+                  ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+#else
+    ACE_DEBUG ((LM_WARNING,
+                ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", falling back\n"),
+                console_h,
+                ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+#endif // _DEBUG
+
+    // fallback: stdout might be redirected; try opening the active console
+    //           buffer directly
+    console_h = CreateFile (ACE_TEXT_CHAR_TO_TCHAR ("CONOUT$"),
+                            GENERIC_READ | GENERIC_WRITE, 
+                            FILE_SHARE_READ | FILE_SHARE_WRITE, 
+                            NULL,
+                            OPEN_EXISTING,
+                            0,
+                            NULL);
+    if (console_h != INVALID_HANDLE_VALUE)
+    {
+      close_handle_b = true;
+      goto retry;
+    } // end IF
+
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to GetConsoleScreenBufferInfo(%@): \"%s\", aborting\n"),
                 console_h,
@@ -2111,6 +2183,8 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
                 ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", aborting\n"),
                 console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+    if (close_handle_b)
+      CloseHandle (console_h);
     return false;
   } // end IF
 
@@ -2122,6 +2196,8 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
                 ACE_TEXT ("failed to SetConsoleScreenBufferSize(%d,%d): \"%s\", aborting\n"),
                 size_in.X, size_in.Y,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+    if (close_handle_b)
+      CloseHandle (console_h);
     return false;
   } // end IF
 
@@ -2136,6 +2212,8 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
                 ACE_TEXT ("failed to SetConsoleWindowInfo(%@): \"%s\", aborting\n"),
                 console_h,
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+    if (close_handle_b)
+      CloseHandle (console_h);
     return false;
   } // end IF
 
@@ -2153,9 +2231,36 @@ Common_UI_Tools::setConsoleSize (const struct _COORD& size_in)
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to determine console window dimensions: \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
+    if (close_handle_b)
+      CloseHandle (console_h);
     return false;
   } // end IF
   ACE_ASSERT (console_font_info_ex_s.dwFontSize.X > 0 && console_font_info_ex_s.dwFontSize.Y > 0);
+  if (close_handle_b)
+  {
+    // If this is a GUI app without a console, allocate one first:
+    // AllocConsole();
+
+    // Redirect C stdout to the active console screen buffer
+    FILE* out_p = NULL;
+    freopen_s (&out_p,
+               ACE_TEXT_ALWAYS_CHAR ("CONOUT$"),
+               ACE_TEXT_ALWAYS_CHAR ("w"),
+               stdout);
+      //ACE_OS::freopen (ACE_TEXT_ALWAYS_CHAR ("CONOUT$"),
+      //                 ACE_TEXT_ALWAYS_CHAR ("w"),
+      //                 stdout);
+    ACE_ASSERT (out_p);
+
+    // Optional: Disable buffering so output appears immediately
+    //setvbuf (stdout, NULL, _IONBF, 0);
+
+    // Optional: Sync C++ streams (std::cout)
+    std::ios::sync_with_stdio (true);
+    //std::cout.clear ();
+
+    CloseHandle (console_h); console_h = INVALID_HANDLE_VALUE;
+  } // end IF
 
   LONG non_client_width = (window_rect_s.right - window_rect_s.left) -
                           (client_rect_s.right - client_rect_s.left);
@@ -2269,14 +2374,15 @@ Common_UI_Tools::getConsoleSize ()
 
   struct winsize window_size_s;
   ACE_OS::memset (&window_size_s, 0, sizeof (struct winsize));
-  int result = ACE_OS::ioctl (STDOUT_FILENO,
+  int result = ACE_OS::ioctl (ACE_STDOUT,
                               TIOCGWINSZ,
                               &window_size_s);
   if (unlikely (result == -1 ||
                 window_size_s.ws_col == 0 || window_size_s.ws_row == 0))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to get terminal window size: \"%m\", aborting\n")));
+                ACE_TEXT ("failed to ACE_OS::ioctl(%d,TIOCGWINSZ): \"%m\", aborting\n"),
+                ACE_STDOUT));
     return resolution_s;
   } // end IF
   resolution_s.width = window_size_s.ws_col;
@@ -2329,13 +2435,14 @@ Common_UI_Tools::setConsoleSize (int width_in,
   ACE_OS::memset (&window_size_s, 0, sizeof (struct winsize));
   window_size_s.ws_col = width_in;
   window_size_s.ws_row = height_in;
-  int result = ACE_OS::ioctl (STDOUT_FILENO,
+  int result = ACE_OS::ioctl (ACE_STDOUT,
                               TIOCSWINSZ,
                               &window_size_s);
   if (unlikely (result == -1))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to set terminal window size (was: %dx%d): \"%m\", aborting\n"),
+                ACE_TEXT ("failed to ACE_OS::ioctl(%d,TIOCSWINSZ) (was: %dx%d): \"%m\", aborting\n"),
+                ACE_STDOUT,
                 width_in, height_in));
     return false;
   } // end IF

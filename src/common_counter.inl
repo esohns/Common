@@ -35,7 +35,7 @@ Common_Counter_T<ACE_SYNCH_USE>::Common_Counter_T::reset ()
 {
   COMMON_TRACE (ACE_TEXT ("Common_Counter_T::reset"));
 
-  { ACE_GUARD (ACE_SYNCH_MUTEX_T, aGuard, inherited::lock_);
+  { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, inherited::lock_);
     unsigned int count_i = inherited::count ();
     unsigned int iterations_i =
       ((initialCount_ > count_i) ? initialCount_ - count_i

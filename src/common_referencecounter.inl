@@ -26,8 +26,7 @@
 template <ACE_SYNCH_DECL>
 Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T (unsigned int initialCount_in)
  : inherited (static_cast<long> (initialCount_in))
- , lock_ (NULL, // name
-          NULL) // attributes
+ , lock_ (NULL) // name
  , condition_ (lock_,
                USYNC_THREAD,
                NULL,
@@ -43,8 +42,7 @@ Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T (unsigned in
 template <ACE_SYNCH_DECL>
 Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T (const Common_ReferenceCounter_T& counter_in)
  : inherited (counter_in)
- , lock_ (NULL, // name
-          NULL) // attributes
+ , lock_ (NULL) // name
  , condition_ (counter_in.lock_, // *NOTE*: use the same lock
                USYNC_THREAD,
                NULL,
@@ -58,8 +56,7 @@ Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T (const Commo
 template <ACE_SYNCH_DECL>
 Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T ()
  : inherited (1)
- , lock_ (NULL, // name
-          NULL) // attributes
+ , lock_ (NULL) // name
  , condition_ (lock_,
                USYNC_THREAD,
                NULL,
@@ -74,8 +71,7 @@ template <ACE_SYNCH_DECL>
 Common_ReferenceCounter_T<ACE_SYNCH_USE>::Common_ReferenceCounter_T (unsigned int initialCount_in,
                                                                      bool deleteOnZero_in)
  : inherited (static_cast<long> (initialCount_in))
- , lock_ (NULL, // name
-          NULL) // attributes
+ , lock_ (NULL) // name
  , condition_ (lock_,
                USYNC_THREAD,
                NULL,
@@ -114,7 +110,7 @@ Common_ReferenceCounter_T<ACE_SYNCH_USE>::decrease ()
   long result = inherited::decrement ();
   int result_2 = -1;
 
-  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX_T, aGuard, lock_, 0);
+  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, lock_, 0);
     // awaken any waiter(s)
     result_2 = condition_.broadcast ();
     if (unlikely (result_2 == -1))
@@ -136,7 +132,7 @@ Common_ReferenceCounter_T<ACE_SYNCH_USE>::wait (unsigned int count_in) const
 
   int result = -1;
 
-  { ACE_GUARD (ACE_SYNCH_MUTEX_T, aGuard, lock_);
+  { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, lock_);
     while (inherited::refcount_.value () != static_cast<long> (count_in))
     {
       ACE_DEBUG ((LM_DEBUG,

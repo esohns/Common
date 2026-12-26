@@ -52,16 +52,18 @@ class Common_ReferenceCounter_T
 
  protected:
   Common_ReferenceCounter_T ();
-  // *TODO*: "delete on 0" may not work in a multi-threaded context
   Common_ReferenceCounter_T (unsigned int = 1, // initial reference count
                              bool = true);     // delete 'this' on 0 ?
 
-  // *IMPORTANT NOTE*: cannot reuse the lock from ACE_Atomic_Op<> (it's private :()
-  mutable ACE_SYNCH_MUTEX_T     lock_;
+  // *NOTE*: cannot reuse the lock from ACE_Atomic_Op<> (it's private) (*TODO*)
+  // *NOTE*: also, do NOT use ACE_SYNCH_MUTEX_T/ACE_SYNCH_CONDITION_T here,
+  //         since this will not currently compile for a ACE_NULL_MUTEX template
+  //         parameter (*TODO*)
+  mutable ACE_SYNCH_MUTEX     lock_;
 
  private:
-  mutable ACE_SYNCH_CONDITION_T condition_;
-  bool                          deleteOnZero_;
+  mutable ACE_SYNCH_CONDITION condition_;
+  bool                        deleteOnZero_;
 };
 
 // include template definition

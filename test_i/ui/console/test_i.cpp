@@ -222,6 +222,20 @@ do_work (int argc_in,
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
+  // sanity check(s)
+  //if (ACE_OS::isatty (ACE_STDOUT) == 0)
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  // *WARNING*: ACE_OS::isatty (ACE_STDOUT) close()s stdout !
+  if (ACE_OS::isatty (_fileno (stdout)) == 0)
+#else
+  if (ACE_OS::isatty (ACE_STDOUT) == 0)
+#endif // ACE_WIN32 || ACE_WIN64
+  {
+    ACE_DEBUG ((LM_WARNING,
+                ACE_TEXT ("failed to ACE_OS::isatty(ACE_STDOUT), returning\n")));
+    return;
+  } // end IF
+
   switch (mode_in)
   {
     case TEST_I_MODE_FONT_SIZE:

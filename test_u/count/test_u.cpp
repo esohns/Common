@@ -160,7 +160,7 @@ do_work (enum Test_U_Common_Count_ModeType mode_in)
   {
     case TEST_U_COMMON_COUNT_MODE_COUNTDOWN:
     {
-      Common_SynchCounter_t counter (10);
+      Common_NoSynchCounter_t counter (10);
       ACE_DEBUG ((LM_DEBUG,
                   ACE_TEXT ("initialized counter with %u\n"),
                   counter.count ()));
