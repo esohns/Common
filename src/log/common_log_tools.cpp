@@ -180,7 +180,7 @@ fallback:
                   ACE_TEXT ("failed to Common_File_Tools::getWorkingDirectory(), aborting\n")));
       return result;
     } // end IF
-    result += ACE_DIRECTORY_SEPARATOR_STR;
+    result += ACE_DIRECTORY_SEPARATOR_STR_A;
     std::string filename = Common_File_Tools::getTempFilename (programName_in);
     if (unlikely (filename.empty ()))
     {
@@ -196,7 +196,7 @@ fallback:
 
     return result;
   } // end IF
-  result += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  result += ACE_DIRECTORY_SEPARATOR_STR_A;
   result += programName_in;
   result += ACE_TEXT_ALWAYS_CHAR (COMMON_LOG_FILENAME_SUFFIX);
 

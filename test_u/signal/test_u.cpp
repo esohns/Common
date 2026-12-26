@@ -563,6 +563,9 @@ ACE_TMAIN (int argc_in,
   } // end IF
 
   // step1d: initialize logging and/or tracing
+  ACE_DEBUG ((LM_DEBUG,
+              ACE_TEXT ("executable basename: \"%s\"\n"),
+              ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
   if (log_to_file)
     log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_NAME),
                                                       ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));

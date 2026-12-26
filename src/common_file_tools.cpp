@@ -2143,12 +2143,12 @@ Common_File_Tools::getConfigurationDataDirectory (const std::string& packageName
     return_value +=
       (isConfiguration_in ? ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY)
                           : ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_DATA_SUBDIRECTORY));
-#if defined (_DEBUG)
-#else
-    return_value += ACE_DIRECTORY_SEPARATOR_STR_A;
-    return_value +=
-      Common_String_Tools::tolower (Common_File_Tools::basename (Common_File_Tools::executable, true));
-#endif // _DEBUG
+// #if defined (_DEBUG)
+// #else
+//     return_value += ACE_DIRECTORY_SEPARATOR_STR_A;
+//     return_value +=
+//       Common_String_Tools::tolower (Common_File_Tools::basename (Common_File_Tools::executable, true));
+// #endif // _DEBUG
   } // end IF
   else
   {
@@ -2562,7 +2562,7 @@ fallback:
     case 1:
     {
       environment_variable =
-          ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEMPORARY_STORAGE_VARIABLE_2);
+        ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEMPORARY_STORAGE_VARIABLE_2);
       goto use_environment;
     }
     case 2:

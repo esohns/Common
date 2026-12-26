@@ -123,7 +123,7 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source MP3 file")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : trace information [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : log to file [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
@@ -497,7 +497,8 @@ ACE_TMAIN (int argc_in,
   if (!Common_File_Tools::isReadable (source_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("invalid argument(s), aborting\n")));
+                ACE_TEXT ("invalid argument(s) (was: \"%s\"), aborting\n"),
+                ACE_TEXT (source_file_path.c_str ())));
 
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
