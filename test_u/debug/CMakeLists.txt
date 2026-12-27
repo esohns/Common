@@ -98,6 +98,6 @@ if (UNIX)
                          ENVIRONMENT foo=bar)
 
  add_test (NAME ${EXECUTABLE}_test
-           COMMAND ${COMMAND} "-l -t -f ${COMMAND}"
+           COMMAND ${COMMAND} -l -t -f ${COMMAND}
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug)
 endif (UNIX)

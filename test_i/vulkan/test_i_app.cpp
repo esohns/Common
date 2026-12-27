@@ -83,6 +83,7 @@ struct hash<struct Vertex>
 
 /////////////////////////////////////////
 
+#if defined (GLFW_SUPPORT)
 void
 common_glfw_framebuffer_resize_cb (GLFWwindow* window,
                                    int width,
@@ -105,6 +106,7 @@ common_glfw_key_cb (GLFWwindow* window,
   if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
     glfwSetWindowShouldClose (window, GL_TRUE);
 }
+#endif // GLFW_SUPPORT
 
 /////////////////////////////////////////
 
@@ -156,7 +158,26 @@ common_vulkan_debug_cb (VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
                         void* pUserData)
 { ACE_ASSERT (pCallbackData && pCallbackData->pMessage);
 
-  std::cerr << ACE_TEXT_ALWAYS_CHAR ("validation layer: ") << pCallbackData->pMessage << std::endl;
+  enum ACE_Log_Priority log_priority_e = LM_DEBUG;
+  switch (messageSeverity)
+  {
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:
+      break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+      log_priority_e = LM_INFO;
+      break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+      log_priority_e = LM_WARNING;
+      break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+      log_priority_e = LM_ERROR;
+      break;
+    default:
+      break;
+  } // end SWITCH
+  ACE_DEBUG ((log_priority_e,
+              ACE_TEXT ("validation layer: \"%s\"\n"),
+              ACE_TEXT (pCallbackData->pMessage)));
 
   return VK_FALSE;
 }
@@ -208,29 +229,37 @@ HelloTriangleApplication::HelloTriangleApplication ()
  , currentFrame_ (0)
  , window_ (NULL)
 {
+#if defined (GLFW_SUPPORT)
   glfwWindowHint (GLFW_CLIENT_API, GLFW_NO_API); // do not create an OpenGL context
   // glfwWindowHint (GLFW_RESIZABLE, GLFW_FALSE);
+#endif // GLFW_SUPPORT
 }
 
 void
 HelloTriangleApplication::initWindow ()
-{ ACE_ASSERT (!window_);
+{
+#if defined (GLFW_SUPPORT)
+  ACE_ASSERT (!window_);
   window_ = glfwCreateWindow (TEST_I_VULKAN_DEFAULT_WINDOW_WIDTH,
                               TEST_I_VULKAN_DEFAULT_WINDOW_HEIGHT,
-                              ACE_TEXT_ALWAYS_CHAR ("Vulkan window"),
+                              ACE_TEXT_ALWAYS_CHAR ("Vulkan"),
                               NULL, NULL);
   ACE_ASSERT (window_);
   glfwSetWindowUserPointer (window_, this);
 
   glfwSetFramebufferSizeCallback (window_,
                                   common_glfw_framebuffer_resize_cb);
+#endif // GLFW_SUPPORT
 }
 
 void
 HelloTriangleApplication::initKeyboard ()
-{ ACE_ASSERT (window_);
+{
+#if defined (GLFW_SUPPORT)
+  ACE_ASSERT (window_);
   glfwSetKeyCallback (window_,
                       common_glfw_key_cb);
+#endif // GLFW_SUPPORT
 }
 
 bool
@@ -262,20 +291,24 @@ HelloTriangleApplication::checkValidationLayerSupport (const std::vector<const c
 std::vector<const char*>
 HelloTriangleApplication::getRequiredExtensions (bool enableValidationLayers_in)
 {
+  std::vector<const char*> extensions_a;
+
+#if defined (GLFW_SUPPORT)
   uint32_t glfwExtensionCount = 0;
   const char** glfwExtensions;
   glfwExtensions = glfwGetRequiredInstanceExtensions (&glfwExtensionCount);
 
-  std::vector<const char*> extensions (glfwExtensions, glfwExtensions + glfwExtensionCount);
+  extensions_a.assign (glfwExtensions, glfwExtensions + glfwExtensionCount);
   if (enableValidationLayers_in)
-    extensions.push_back (VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    extensions_a.push_back (ACE_TEXT_ALWAYS_CHAR (VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
 
 #if defined (ACE_LINUX)
-  // extensions.push_back (ACE_TEXT_ALWAYS_CHAR ("VK_KHR_wayland_surface"));
-  extensions.push_back (ACE_TEXT_ALWAYS_CHAR ("VK_KHR_xlib_surface"));
+  // extensions_a.push_back (ACE_TEXT_ALWAYS_CHAR ("VK_KHR_wayland_surface"));
+  extensions_a.push_back (ACE_TEXT_ALWAYS_CHAR ("VK_KHR_xlib_surface"));
 #endif // ACE_LINUX
+#endif // GLFW_SUPPORT
 
-  return extensions;
+  return extensions_a;
 }
 
 void
@@ -328,22 +361,22 @@ CreateDebugUtilsMessengerEXT (VkInstance instance,
                               const VkAllocationCallbacks* pAllocator,
                               VkDebugUtilsMessengerEXT* pDebugMessenger)
 {
-  auto func =
-    (PFN_vkCreateDebugUtilsMessengerEXT) vkGetInstanceProcAddr (instance, ACE_TEXT_ALWAYS_CHAR ("vkCreateDebugUtilsMessengerEXT"));
-  if (func != NULL) {
+  PFN_vkCreateDebugUtilsMessengerEXT func =
+    (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr (instance, ACE_TEXT_ALWAYS_CHAR ("vkCreateDebugUtilsMessengerEXT"));
+  if (func != NULL)
     return func (instance, pCreateInfo, pAllocator, pDebugMessenger);
-  }
   return VK_ERROR_EXTENSION_NOT_PRESENT;
 }
+
 void
 DestroyDebugUtilsMessengerEXT (VkInstance instance,
                                VkDebugUtilsMessengerEXT debugMessenger,
                                const VkAllocationCallbacks* pAllocator)
 {
-  auto func = (PFN_vkDestroyDebugUtilsMessengerEXT) vkGetInstanceProcAddr (instance, ACE_TEXT_ALWAYS_CHAR ("vkDestroyDebugUtilsMessengerEXT"));
-  if (func != NULL) {
+  PFN_vkDestroyDebugUtilsMessengerEXT func =
+    (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr (instance, ACE_TEXT_ALWAYS_CHAR ("vkDestroyDebugUtilsMessengerEXT"));
+  if (func != NULL)
     func (instance, debugMessenger, pAllocator);
-  }
 }
 
 void
@@ -643,7 +676,9 @@ HelloTriangleApplication::createSurface ()
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   VkWin32SurfaceCreateInfoKHR createInfo {};
   createInfo.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
+#if defined (GLFW_SUPPORT)
   createInfo.hwnd = glfwGetWin32Window (window_);
+#endif // GLFW_SUPPORT
   createInfo.hinstance = GetModuleHandle (NULL);
 
   result = vkCreateWin32SurfaceKHR (instance_,
@@ -654,8 +689,10 @@ HelloTriangleApplication::createSurface ()
 #if defined (GLFW_EXPOSE_NATIVE_WAYLAND)
   VkWaylandSurfaceCreateInfoKHR createInfo {};
   createInfo.sType = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
+#if defined (GLFW_SUPPORT)
   createInfo.display = glfwGetWaylandDisplay ();
   createInfo.surface = glfwGetWaylandWindow (window_);
+#endif // GLFW_SUPPORT
 
   result = vkCreateWaylandSurfaceKHR (instance_,
                                       &createInfo,
@@ -664,8 +701,10 @@ HelloTriangleApplication::createSurface ()
 #elif defined (GLFW_EXPOSE_NATIVE_X11)
   VkXlibSurfaceCreateInfoKHR createInfo {};
   createInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
+#if defined (GLFW_SUPPORT)
   createInfo.dpy = glfwGetX11Display ();
   createInfo.window = glfwGetX11Window (window_);
+#endif // GLFW_SUPPORT
 
   result = vkCreateXlibSurfaceKHR (instance_,
                                    &createInfo,
@@ -685,22 +724,24 @@ HelloTriangleApplication::createSurface ()
 VkSurfaceFormatKHR
 HelloTriangleApplication::chooseSwapSurfaceFormat (const std::vector<VkSurfaceFormatKHR>& availableFormats)
 {
-  for (const auto& availableFormat: availableFormats)
+  for (const auto& availableFormat : availableFormats)
     if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
         availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
       return availableFormat;
 
   return availableFormats[0];
 }
+
 VkPresentModeKHR
 HelloTriangleApplication::chooseSwapPresentMode (const std::vector<VkPresentModeKHR>& availablePresentModes)
 {
-  for (const auto& availablePresentMode: availablePresentModes)
+  for (const auto& availablePresentMode : availablePresentModes)
     if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)
       return availablePresentMode;
 
   return VK_PRESENT_MODE_FIFO_KHR;
 }
+
 VkExtent2D
 HelloTriangleApplication::chooseSwapExtent (const VkSurfaceCapabilitiesKHR& capabilities)
 {
@@ -708,7 +749,9 @@ HelloTriangleApplication::chooseSwapExtent (const VkSurfaceCapabilitiesKHR& capa
     return capabilities.currentExtent;
 
   int width, height;
+#if defined (GLFW_SUPPORT)
   glfwGetFramebufferSize (window_, &width, &height);
+#endif // GLFW_SUPPORT
 
   VkExtent2D actualExtent = {static_cast<uint32_t> (width),
                              static_cast<uint32_t> (height)};
@@ -2360,12 +2403,14 @@ HelloTriangleApplication::drawFrame ()
 void
 HelloTriangleApplication::mainLoop ()
 {
+#if defined (GLFW_SUPPORT)
   while (!glfwWindowShouldClose (window_))
   {
     glfwPollEvents ();
 
     drawFrame ();
   } // end WHILE
+#endif // GLFW_SUPPORT
 
   vkDeviceWaitIdle (device_);
 }
@@ -2390,14 +2435,17 @@ HelloTriangleApplication::cleanupSwapChain ()
 
 void 
 HelloTriangleApplication::recreateSwapChain ()
-{ ACE_ASSERT (window_);
+{
   int width = 0, height = 0;
+#if defined (GLFW_SUPPORT)
+  ACE_ASSERT (window_);
   glfwGetFramebufferSize (window_, &width, &height);
   while (width == 0 || height == 0)
   {
     glfwGetFramebufferSize (window_, &width, &height);
     glfwWaitEvents ();
   } // end WHILE
+#endif // GLFW_SUPPORT
 
   vkDeviceWaitIdle (device_);
 
@@ -2457,5 +2505,7 @@ HelloTriangleApplication::cleanup (bool enableValidationLayers_in)
   vkDestroySurfaceKHR (instance_, surface_, NULL); surface_ = VK_NULL_HANDLE;
   vkDestroyInstance (instance_, NULL); instance_ = VK_NULL_HANDLE;
 
+#if defined (GLFW_SUPPORT)
   glfwDestroyWindow (window_); window_ = NULL;
+#endif // GLFW_SUPPORT
 }

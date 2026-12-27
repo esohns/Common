@@ -46,6 +46,7 @@
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #endif // IS_UBUNTU_LINUX
 #endif // ACE_WIN32 || ACE_WIN64 || ACE_LINUX
+#if defined (GLFW_SUPPORT)
 #define GLFW_INCLUDE_VULKAN
 #include "GLFW/glfw3.h"
 
@@ -60,6 +61,7 @@ common_glfw_key_cb (GLFWwindow*,
                     int,
                     int,
                     int);
+#endif // GLFW_SUPPORT
 
 ///////////////////////////////////////////
 
@@ -302,7 +304,9 @@ class HelloTriangleApplication
 
   uint32_t                     currentFrame_;
 
+#if defined (GLFW_SUPPORT)
   GLFWwindow*                  window_;
+#endif // GLFW_SUPPORT
 };
 
 #endif

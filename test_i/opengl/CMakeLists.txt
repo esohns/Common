@@ -116,8 +116,8 @@ elseif (WIN32)
 # string (REPLACE "\\" "\\\\" LIBNOISE_LIB_PATH ${LIBNOISE_LIB_PATH})
  file (TO_NATIVE_PATH "${GLEW_LIB_DIR}" GLEW_LIB_PATH)
  string (REPLACE "\\" "\\\\" GLEW_LIB_PATH ${GLEW_LIB_PATH})
- file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
- string (REPLACE "\\" "\\\\" GLUT_LIB_PATH ${GLUT_LIB_PATH})
+# file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
+# string (REPLACE "\\" "\\\\" GLUT_LIB_PATH ${GLUT_LIB_PATH})
  file (TO_NATIVE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
  string (REPLACE "\\" "\\\\" PNG_LIB_PATH ${PNG_LIB_PATH})
  file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
@@ -136,7 +136,7 @@ elseif (WIN32)
                          ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GLEW_LIB_PATH}
-                                              ${GLUT_LIB_PATH}
+#                                              ${GLUT_LIB_PATH}
                                               ${PNG_LIB_PATH}
                                               ${ASSIMP_LIB_PATH}
 #                                              ${LIBNOISE_LIB_PATH}
