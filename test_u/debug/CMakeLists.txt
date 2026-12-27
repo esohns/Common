@@ -106,6 +106,9 @@ if (UNIX)
  add_test (NAME ${EXECUTABLE}_test
            COMMAND ${COMMAND} -l -s -t -f ${COMMAND}
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       LABELS wrapper)
  add_test (NAME cleanup_suid
            COMMAND sudo chown $ENV{USER}:$ENV{USER} $<TARGET_FILE:${EXECUTABLE}>)
  set_tests_properties (setup_suid PROPERTIES FIXTURES_SETUP SuidFixture)

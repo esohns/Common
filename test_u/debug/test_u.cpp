@@ -205,11 +205,9 @@ do_work (const std::string& executableFilePath_in,
                 ACE_TEXT ("failed to cap_get_proc(): \"%m\", returning\n")));
     return;
   } // end IF
-#if defined (_DEBUG)
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("%P: capabilities: %s\n"),
               ACE_TEXT (cap_to_text (capabilities_p, NULL))));
-#endif // _DEBUG
   cap_free (capabilities_p); capabilities_p = NULL;
 
   pid_t pid_i = 0;
@@ -250,11 +248,9 @@ continue_:
   if (likely (!haltBeforeExec_in))
     goto continue_2;
   pid_i = ACE_OS::getpid ();
-#if defined (_DEBUG)
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("stopping %u...\n"),
               pid_i));
-#endif // _DEBUG
   result = ACE_OS::kill (pid_i, SIGSTOP);
   if (unlikely (result == -1))
   {
@@ -263,11 +259,9 @@ continue_:
                 pid_i, SIGSTOP));
     return;
   } // end IF
-#if defined (_DEBUG)
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("resuming %u...\n"),
               pid_i));
-#endif // _DEBUG
 
 continue_2:
   result = ACE_OS::execv (executableFilePath_in.c_str (),

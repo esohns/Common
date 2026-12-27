@@ -83,6 +83,9 @@ if (UNIX)
  add_test (NAME ${EXECUTABLE}_test
            COMMAND ${COMMAND} 12 /bin/bash
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/capabilities)
+ set_tests_properties (${EXECUTABLE}_test
+                       PROPERTIES
+                       LABELS wrapper)
  add_test (NAME cleanup_suid
            COMMAND sudo chown $ENV{USER}:$ENV{USER} $<TARGET_FILE:${EXECUTABLE}>)
  set_tests_properties (setup_suid PROPERTIES FIXTURES_SETUP SuidFixture)

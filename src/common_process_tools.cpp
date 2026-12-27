@@ -96,11 +96,12 @@ Common_Process_Tools::toString (int argc_in,
   for (int i = 0;
        i < argc_in;
        ++i)
-  {
-    ACE_ASSERT (argv_in[i]);
+  { ACE_ASSERT (argv_in[i]);
     return_value += ACE_TEXT_ALWAYS_CHAR (argv_in[i]);
     return_value += ACE_TEXT_ALWAYS_CHAR (" ");
   } // end FOR
+  if (likely (argc_in >= 1))
+    return_value.erase (--return_value.end ());
 
   return return_value;
 }
