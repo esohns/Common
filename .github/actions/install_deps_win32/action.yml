@@ -15,4 +15,4 @@ runs:
      vcpkgJsonGlob: '**/vcpkg.json'
      vcpkgJsonIgnores: '["**/vcpkg/**","**/vcpkg_overlay_ports/**"]'
      doNotCache: false
-     vcpkgInstallAdditionalArguments: '--x-buildtrees-root=D:\b'
+     runVcpkgFormatString: '[`install`, `--recurse`, `--clean-after-build`, `--x-install-root`, `$[env.VCPKG_INSTALLED_DIR]`, `--triplet`, `$[env.VCPKG_DEFAULT_TRIPLET]`, `--x-buildtrees-root`, `D:/b`]'
