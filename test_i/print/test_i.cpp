@@ -1,12 +1,21 @@
 #include "stdafx.h"
 
-#if defined (CAIRO_SUPPORTED)
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#include "Winspool.h"
+
+#if defined (CAIRO_SUPPORT)
+#include "cairo.h"
+#include "cairo-win32.h"
+#endif // CAIRO_SUPPORT
+#else
+#if defined (CAIRO_SUPPORT)
 #include "cairo.h"
 #include "cairo-ps.h"
-#endif // CAIRO_SUPPORTED
-#if defined (CUPS_SUPPORTED)
+#endif // CAIRO_SUPPORT
+#if defined (CUPS_SUPPORT)
 #include "cups/cups.h"
-#endif // CUPS_SUPPORTED
+#endif // CUPS_SUPPORT
+#endif // ACE_WIN32 || ACE_WIN64
 
 #include <iostream>
 #include <string>
@@ -51,11 +60,13 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l          : log to a file [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l        : log to a file [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t          : trace information [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-s[STRING]: string to print [\"\"]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t        : trace information [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
@@ -65,6 +76,7 @@ bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
                       bool& logToFile_out,
+                      std::string& output_out,
                       bool& traceInformation_out)
 {
   COMMON_TRACE (ACE_TEXT ("::do_process_arguments"));
@@ -76,18 +88,18 @@ do_process_arguments (int argc_in,
 
   // initialize results
   logToFile_out = false;
+  output_out.clear ();
   traceInformation_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("lt"),
+                               ACE_TEXT ("ls:t"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
                                0);                        // for now, don't use long options
 
   int option = 0;
-  std::stringstream converter;
   while ((option = argument_parser ()) != EOF)
   {
     switch (option)
@@ -95,6 +107,11 @@ do_process_arguments (int argc_in,
       case 'l':
       {
         logToFile_out = true;
+        break;
+      }
+      case 's':
+      {
+        output_out = ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
         break;
       }
       case 't':
@@ -138,7 +155,8 @@ do_process_arguments (int argc_in,
 
 void
 do_work (int argc_in,
-         ACE_TCHAR* argv_in[])
+         ACE_TCHAR* argv_in[],
+         const std::string& output_in)
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
@@ -148,16 +166,46 @@ do_work (int argc_in,
   #define HEIGHT 842
 
   // setup
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  char printerName[256];
+  DWORD size = sizeof(printerName);
+  if (!GetDefaultPrinterA (printerName, &size))
+    return;
+  HDC hdc = CreateDCA (ACE_TEXT_ALWAYS_CHAR ("WINSPOOL"), printerName, NULL, NULL);
+  if (!hdc) return;
+
+  DOCINFOA docInfo = { sizeof (DOCINFOA), ACE_TEXT_ALWAYS_CHAR ("Cairo Print Job"), NULL, NULL, 0 };
+  if (StartDocA (hdc, &docInfo) <= 0)
+  {
+    DeleteDC (hdc);
+    return;
+  } // end IF
+#else
   char* tmpfilename = ACE_OS::tempnam (NULL,
                                        ACE_TEXT_ALWAYS_CHAR ("common_"));
   ACE_ASSERT (tmpfilename);
-#if defined (CAIRO_SUPPORTED)
+#endif // ACE_WIN32 || ACE_WIN64
+#if defined (CAIRO_SUPPORT)
   cairo_surface_t* surface =
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+    cairo_win32_printing_surface_create (hdc);
+#else
     cairo_ps_surface_create (tmpfilename,
                              static_cast<double> (WIDTH), static_cast<double> (HEIGHT));
+#endif // ACE_WIN32 || ACE_WIN64
   ACE_ASSERT (surface);
   cairo_t* context = cairo_create (surface);
   ACE_ASSERT (context);
+
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  // Note: Win32 printing surfaces use device pixels (DPI), not 72 DPI points.
+  // Scale Cairo coordinates so your 72-DPI PostScript layout matches physical size:
+  double dpiX = GetDeviceCaps(hdc, LOGPIXELSX);
+  double dpiY = GetDeviceCaps(hdc, LOGPIXELSY);
+  cairo_scale (context, dpiX / 72.0, dpiY / 72.0);
+
+  StartPage (hdc);
+#endif // ACE_WIN32 || ACE_WIN64
 
   // draw some text
   cairo_select_font_face (context,
@@ -169,7 +217,7 @@ do_work (int argc_in,
   cairo_move_to (context,
                  WIDTH / 2.0, HEIGHT / 2.0);
   cairo_show_text (context,
-                   ACE_TEXT_ALWAYS_CHAR (argv_in[1])); // the text we got as a parameter
+                   output_in.c_str ()); // the text
 
   // draw a dotted box
   const double pattern[] = {15.0, 10.0};
@@ -182,24 +230,41 @@ do_work (int argc_in,
   cairo_stroke (context);
   cairo_show_page (context);
 
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  EndPage (hdc);
+#endif // ACE_WIN32 || ACE_WIN64
+
   // finish up
   cairo_destroy (context);
   cairo_surface_flush (surface);
   cairo_surface_destroy (surface);
-#endif // CAIRO_SUPPORTED
+#endif // CAIRO_SUPPORT
 
   // print
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  EndDoc (hdc);
+  DeleteDC (hdc);
+#else
 #if defined (CUPS_SUPPORTED)
   const char* name_p = cupsGetDefault ();
   ACE_ASSERT (name_p);
-  cupsPrintFile (name_p,
-                 tmpfilename,
-                 ACE_TEXT_ALWAYS_CHAR ("cairo PS"),
-                 0, NULL);
+
+  cups_option_t* options_p = NULL;
+  int num_options = cupsAddOption (ACE_TEXT_ALWAYS_CHAR ("media"), ACE_TEXT_ALWAYS_CHAR ("A4"),
+                                   0,
+                                   &options_p);
+  int job_id = cupsPrintFile (name_p,
+                              tmpfilename,
+                              ACE_TEXT_ALWAYS_CHAR ("cairo PS"),
+                              num_options, options_p);
+
+  // clean up
+  cupsFreeOptions (num_options, options_p);
 #endif // CUPS_SUPPORTED
 
   // clean up
   unlink (tmpfilename);
+#endif // ACE_WIN32 || ACE_WIN64
 }
 
 int
@@ -240,13 +305,15 @@ ACE_TMAIN (int argc_in,
 
   // step1a set defaults
   bool log_to_file = false;
-  std::string log_file_name;
+  std::string output_string;
   bool trace_information = false;
+  std::string log_file_name;
 
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
                              log_to_file,
+                             output_string,
                              trace_information))
   {
     do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
@@ -274,7 +341,8 @@ ACE_TMAIN (int argc_in,
   timer.start ();
   // step2: do actual work
   do_work (argc_in,
-           argv_in);
+           argv_in,
+           output_string);
   timer.stop ();
 
   // debug info

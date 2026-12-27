@@ -82,11 +82,12 @@ install (TARGETS ${EXECUTABLE}
          EXPORT ${PROJECT_NAME}Targets
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_u)
 
+set (ARGS_ -l -t)
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-l -t"
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
@@ -95,12 +96,14 @@ elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
  if (WXWIDGETS_SUPPORT)
-  file (TO_CMAKE_PATH ${wxWidgets_LIB_DIR} WXWIDGETS_LIB_PATH)
+  file (TO_NATIVE_PATH ${wxWidgets_LIB_DIR} WXWIDGETS_LIB_PATH)
+  string (REPLACE "\\" "\\\\" WXWIDGETS_LIB_PATH ${WXWIDGETS_LIB_PATH})
  endif (WXWIDGETS_SUPPORT)
- file (TO_CMAKE_PATH ${ACE_LIB_DIR} ACE_LIB_PATH)
+ file (TO_NATIVE_PATH ${ACE_LIB_DIR} ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-l -t"
+                         ARGS ${ARGS_}
 #                        FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${WXWIDGETS_LIB_PATH}
                                               ${ACE_LIB_PATH}

@@ -1,20 +1,30 @@
 if (UNIX)
- pkg_check_modules (PKG_CAIRO REQUIRED cairo)
- add_definitions (-DCAIRO_SUPPORTED)
- pkg_check_modules (PKG_CUPS REQUIRED cups)
-
- set (CUPS_LIB_FILE cups)
- find_library (CUPS_LIBRARY
-               NAMES ${CUPS_LIB_FILE} libcups.so libcups.so.2
-               PATHS /usr/lib /usr
-               PATH_SUFFIXES x86_64-linux-gnu lib64
-               DOC "searching for ${CUPS_LIB_FILE} (system paths)")
- if (NOT CUPS_LIBRARY)
-  message (FATAL_ERROR "could not find ${CUPS_LIB_FILE} (was: \"${CUPS_LIBRARY}\"), aborting")
+ pkg_check_modules (PKG_CAIRO cairo)
+ if (PKG_CAIRO_FOUND)
+  add_definitions (-DCAIRO_SUPPORT)
+ endif (PKG_CAIRO_FOUND)
+ pkg_check_modules (PKG_CUPS cups)
+ if (PKG_CUPS_FOUND)
+  set (CUPS_LIBRARY ${PKG_CUPS_LIBRARIES})
+  add_definitions (-DCUPS_SUPPORT)
  else ()
-   add_definitions (-DCUPS_SUPPORTED)
- endif (NOT CUPS_LIBRARY)
-endif (UNIX)
+  set (CUPS_LIB_FILE cups)
+  find_library (CUPS_LIBRARY
+                NAMES ${CUPS_LIB_FILE} libcups.so libcups.so.2
+                PATHS /usr/lib /usr
+                PATH_SUFFIXES x86_64-linux-gnu lib64
+                DOC "searching for ${CUPS_LIB_FILE} (system paths)")
+  if (NOT CUPS_LIBRARY)
+   message (WARNING "could not find ${CUPS_LIB_FILE} (was: \"${CUPS_LIBRARY}\")")
+  else ()
+   add_definitions (-DCUPS_SUPPORT)
+  endif (NOT CUPS_LIBRARY)
+ endif (PKG_CUPS_FOUND)
+elseif (WIN32)
+ if (GTK3_SUPPORT)
+  add_definitions (-DCAIRO_SUPPORT)
+ endif (GTK3_SUPPORT)
+endif ()
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
@@ -24,8 +34,12 @@ string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 ############## includes ###############
 if (UNIX)
  include_directories (${PKG_CAIRO_INCLUDE_DIRS})
- #include_directories (${PKG_CUPS_INCLUDE_DIRS})
-endif (UNIX)
+ include_directories (${PKG_CUPS_INCLUDE_DIRS})
+elseif (WIN32)
+ if (GTK3_SUPPORT)
+  include_directories (${GTK3_INCLUDE_DIRS})
+ endif (GTK3_SUPPORT)
+endif ()
 
 include_directories (${CMAKE_CURRENT_BINARY_DIR}/../..)
 if (WIN32)
@@ -69,7 +83,11 @@ add_dependencies (${EXECUTABLE} CommonTimer)
 if (UNIX)
  target_link_libraries (${EXECUTABLE} ${PKG_CAIRO_LIBRARIES})
  target_link_libraries (${EXECUTABLE} ${CUPS_LIBRARY})
-endif (UNIX)
+elseif (WIN32)
+ if (GTK3_SUPPORT)
+  target_link_libraries (${EXECUTABLE} ${GTK3_LIBRARIES})
+ endif (GTK3_SUPPORT)
+endif ()
 
 target_link_libraries (${EXECUTABLE} ${ACE_LIBRARY})
 
@@ -93,24 +111,28 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
-
  file (TO_CMAKE_PATH $ENV{LIB_ROOT}/ACE_TAO/ACE/lib ACE_LIB_PATH)
+ if (GTK3_SUPPORT)
+  file (TO_CMAKE_PATH ${GTK3_LIB_DIRS} GTK3_LIB_PATH)
+ endif (GTK3_SUPPORT)
 endif ()
+set (ARGS_ -l -s "Hello World" -t)
 create_target_launcher (${EXECUTABLE}
                         COMMAND ${COMMAND}
-                        ARGS "-l -t"
+                        ARGS ${ARGS_}
 #                         FORWARD_ARGS
-                        RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
+                        RUNTIME_LIBRARY_DIRS ${GTK3_LIB_PATH}
+                                             ${ACE_LIB_PATH}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -l -t
+          COMMAND ${COMMAND} -l -s "Hello World" -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
-                       ENVIRONMENT_MODIFICATION "PATH=PATH=path_list_append:${ACE_LIB_PATH}")
-#                       ENVIRONMENT "PATH=${ACE_LIB_PATH};%PATH%")
+                       ENVIRONMENT_MODIFICATION "PATH=PATH=path_list_append:${GTK3_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${GTK3_LIB_PATH};${ACE_LIB_PATH};%PATH%")
 endif (WIN32)
