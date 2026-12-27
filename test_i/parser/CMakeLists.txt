@@ -212,21 +212,34 @@ install (FILES share/test_4.xml
          DESTINATION "${INSTALL_SHARE_DIR}/${EXECUTABLE}" COMPONENT data)
 
 ################ launchers ###############
+set (ARG_FILE "share/test.txt")
 set (ARG_FILE_2 "share/test_2.txt")
+set (ARG_FILE_3 "share/test_3.m3u")
+set (ARG_FILE_4 "share/test_4.xml")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_2}" COMMAND_2)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_3}" COMMAND_3)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_4}" COMMAND_4)
 elseif (WIN32)
+ file (TO_NATIVE_PATH "${ARG_FILE}" ARG_FILE)
+ string (REPLACE "\\" "\\\\" ARG_FILE ${ARG_FILE})
  file (TO_NATIVE_PATH "${ARG_FILE_2}" ARG_FILE_2)
  string (REPLACE "\\" "\\\\" ARG_FILE_2 ${ARG_FILE_2})
- file (TO_CMAKE_PATH "${LIBICONV_LIB_DIR}" LIBICONV_LIB_PATH)
- file (TO_CMAKE_PATH "${LIBXML2_LIB_DIR}" LIBXML2_LIB_PATH)
- if (GTK_SUPPORT)
-  file (TO_CMAKE_PATH "${GTK_LIB_DIRS}" GTK_LIB_PATH)
- endif (GTK_SUPPORT)
- file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ file (TO_NATIVE_PATH "${ARG_FILE_3}" ARG_FILE_3)
+ string (REPLACE "\\" "\\\\" ARG_FILE_3 ${ARG_FILE_3})
+ file (TO_NATIVE_PATH "${ARG_FILE_4}" ARG_FILE_4)
+ string (REPLACE "\\" "\\\\" ARG_FILE_4 ${ARG_FILE_4})
+ file (TO_NATIVE_PATH "${LIBICONV_LIB_DIR}" LIBICONV_LIB_PATH)
+ string (REPLACE "\\" "\\\\" LIBICONV_LIB_PATH ${LIBICONV_LIB_PATH})
+ file (TO_NATIVE_PATH "${LIBXML2_LIB_DIR}" LIBXML2_LIB_PATH)
+ string (REPLACE "\\" "\\\\" LIBXML2_LIB_PATH ${LIBXML2_LIB_PATH})
+# if (GTK_SUPPORT)
+#  file (TO_NATIVE_PATH "${GTK_LIB_DIRS}" GTK_LIB_PATH)
+#  string (REPLACE "\\" "\\\\" GTK_LIB_PATH ${GTK_LIB_PATH})
+# endif (GTK_SUPPORT)
+ file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  set (RUNTIME_LIBRARY_DIRS ${LIBICONV_LIB_PATH}
                            ${LIBXML2_LIB_PATH}
                            ${ACE_LIB_PATH})
@@ -241,7 +254,7 @@ elseif (WIN32)
 endif ()
 create_target_launcher (${EXECUTABLE}
                         COMMAND ${COMMAND}
-                        ARGS "-f share/test.txt -l -t"
+                        ARGS "-f ${ARG_FILE} -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -255,14 +268,14 @@ create_target_launcher (${EXECUTABLE_2}
                         ENVIRONMENT foo=bar)
 create_target_launcher (${EXECUTABLE_3}
                         COMMAND ${COMMAND_3}
-                        ARGS "-f share/test_3.m3u -l -t"
+                        ARGS "-f ${ARG_FILE_3} -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                         ENVIRONMENT foo=bar)
 create_target_launcher (${EXECUTABLE_4}
                         COMMAND ${COMMAND_4}
-                        ARGS "-f share/test_4.xml -l -t"
+                        ARGS "-f ${ARG_FILE_4} -l -t"
 #                         FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -270,7 +283,7 @@ create_target_launcher (${EXECUTABLE_4}
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -f share/test.txt -l -t
+          COMMAND ${COMMAND} -f ${ARG_FILE} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
@@ -290,7 +303,7 @@ if (WIN32)
 endif (WIN32)
 
 add_test (NAME ${EXECUTABLE_3}_test
-          COMMAND ${COMMAND_3} -f share/test_3.m3u -l -t
+          COMMAND ${COMMAND_3} -f ${ARG_FILE_3} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE_3}_test
@@ -300,7 +313,7 @@ if (WIN32)
 endif (WIN32)
 
 add_test (NAME ${EXECUTABLE_4}_test
-          COMMAND ${COMMAND_4} -f share/test_4.xml -l -t
+          COMMAND ${COMMAND_4} -f ${ARG_FILE_4} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE_4}_test

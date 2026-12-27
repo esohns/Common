@@ -175,6 +175,9 @@ create_target_launcher (${EXECUTABLE_3}
 add_test (NAME ${EXECUTABLE}_test
           COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE}_test
+                      PROPERTIES
+                      LABELS interactiveGUI)
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
@@ -185,6 +188,9 @@ endif (WIN32)
 add_test (NAME ${EXECUTABLE_2}_test
           COMMAND ${COMMAND_2} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE_2}_test
+                      PROPERTIES
+                      LABELS interactiveGUI)
 if (WIN32)
  set_tests_properties (${EXECUTABLE_2}_test
                        PROPERTIES
@@ -195,6 +201,9 @@ endif (WIN32)
 add_test (NAME ${EXECUTABLE_3}_test
           COMMAND ${COMMAND_3} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE_3}_test
+                      PROPERTIES
+                      LABELS interactiveGUI)
 if (WIN32)
  set_tests_properties (${EXECUTABLE_3}_test
                        PROPERTIES

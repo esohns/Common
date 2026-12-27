@@ -91,6 +91,9 @@ create_target_launcher (${EXECUTABLE}
 add_test (NAME ${EXECUTABLE}_test
           COMMAND ${COMMAND} -l -m 2 -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE}_test
+                      PROPERTIES
+                      LABELS interactiveGUI)
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
