@@ -112,8 +112,8 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
- file (TO_NATIVE_PATH "${LIBNOISE_LIB_DIR}" LIBNOISE_LIB_PATH)
- string (REPLACE "\\" "\\\\" LIBNOISE_LIB_PATH ${LIBNOISE_LIB_PATH})
+# file (TO_NATIVE_PATH "${LIBNOISE_LIB_DIR}" LIBNOISE_LIB_PATH)
+# string (REPLACE "\\" "\\\\" LIBNOISE_LIB_PATH ${LIBNOISE_LIB_PATH})
  file (TO_NATIVE_PATH "${GLEW_LIB_DIR}" GLEW_LIB_PATH)
  string (REPLACE "\\" "\\\\" GLEW_LIB_PATH ${GLEW_LIB_PATH})
  file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
@@ -139,7 +139,7 @@ elseif (WIN32)
                                               ${GLUT_LIB_PATH}
                                               ${PNG_LIB_PATH}
                                               ${ASSIMP_LIB_PATH}
-                                              ${LIBNOISE_LIB_PATH}
+#                                              ${LIBNOISE_LIB_PATH}
                                               ${VCPKG_LIB_PATH}
                                               ${FFMPEG_LIB_PATH}
                                               ${IMAGEMAGICK_LIB_PATH}

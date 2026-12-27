@@ -126,10 +126,8 @@ elseif (WIN32)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
  file (TO_NATIVE_PATH "${GLFW_LIB_DIR}" GLFW_LIB_PATH)
  string (REPLACE "\\" "\\\\" GLFW_LIB_PATH ${GLFW_LIB_PATH})
- file (TO_NATIVE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
- string (REPLACE "\\" "\\\\" PNG_LIB_PATH ${PNG_LIB_PATH})
- file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
- string (REPLACE "\\" "\\\\" ASSIMP_LIB_PATH ${ASSIMP_LIB_PATH})
+# file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
+# string (REPLACE "\\" "\\\\" ASSIMP_LIB_PATH ${ASSIMP_LIB_PATH})
  file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
  string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
@@ -137,8 +135,8 @@ elseif (WIN32)
                          ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GLFW_LIB_PATH}
-                                              ${PNG_LIB_PATH}
-                                              ${ASSIMP_LIB_PATH}
+#                                              ${PNG_LIB_PATH}
+#                                              ${ASSIMP_LIB_PATH}
                                               ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT})
@@ -154,6 +152,6 @@ set_tests_properties (${EXECUTABLE}_test
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
-                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GLFW_LIB_PATH};PATH=path_list_append:${PNG_LIB_PATH};PATH=path_list_append:${ASSIMP_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
-#                       ENVIRONMENT "PATH=${GLFW_LIB_PATH};${PNG_LIB_PATH};${ASSIMP_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GLFW_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${GLFW_LIB_PATH};${ACE_LIB_PATH};%PATH%")
 endif (WIN32)
