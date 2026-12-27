@@ -78,7 +78,7 @@ if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" FILE_PATH)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-s ${FILE_PATH} -t"
+                         ARGS "-l -s ${FILE_PATH} -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
@@ -92,7 +92,7 @@ elseif (WIN32)
  string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-s ${FILE_PATH} -t"
+                         ARGS "-l -s ${FILE_PATH} -t"
 #                        FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE}
@@ -100,7 +100,7 @@ elseif (WIN32)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} "-s ${FILE_PATH} -t"
+          COMMAND ${COMMAND} -l -s ${FILE_PATH} -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

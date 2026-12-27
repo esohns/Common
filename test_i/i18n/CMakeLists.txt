@@ -105,7 +105,7 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} ${ARGS_}
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

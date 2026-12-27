@@ -98,13 +98,13 @@ install (FILES share/opengl_logo.png
 
 ################ launchers ###############
 
-set (ARGS "-l -t")
+set (ARGS_ "-l -t")
 set (ENVIRONMENT "GLUT_FPS=1000")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS ${ARGS}
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -112,19 +112,28 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
- file (TO_CMAKE_PATH "${LIBNOISE_LIB_DIR}" LIBNOISE_LIB_PATH)
- file (TO_CMAKE_PATH "${GLEW_LIB_DIR}" GLEW_LIB_PATH)
- file (TO_CMAKE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
- file (TO_CMAKE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
- file (TO_CMAKE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
+ file (TO_NATIVE_PATH "${LIBNOISE_LIB_DIR}" LIBNOISE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" LIBNOISE_LIB_PATH ${LIBNOISE_LIB_PATH})
+ file (TO_NATIVE_PATH "${GLEW_LIB_DIR}" GLEW_LIB_PATH)
+ string (REPLACE "\\" "\\\\" GLEW_LIB_PATH ${GLEW_LIB_PATH})
+ file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
+ string (REPLACE "\\" "\\\\" GLUT_LIB_PATH ${GLUT_LIB_PATH})
+ file (TO_NATIVE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
+ string (REPLACE "\\" "\\\\" PNG_LIB_PATH ${PNG_LIB_PATH})
+ file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ASSIMP_LIB_PATH ${ASSIMP_LIB_PATH})
  # *NOTE*: ffmpeg was built with "vcpkg-libpng" support, so now there is a new dependency to zlib1.dll, liblzma.dll, iconv-2.dll :-(
- file (TO_CMAKE_PATH "$ENV{VCPKG_INSTALLATION_ROOT}/installed/x64-windows/bin" VCPKG_LIB_PATH)
- file (TO_CMAKE_PATH "${ffmpeg_LIB_DIR}" FFMPEG_LIB_PATH)
- file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_LIB_PATH)
- file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ file (TO_NATIVE_PATH "${VCPKG_BIN_DIR}" VCPKG_LIB_PATH)
+ string (REPLACE "\\" "\\\\" VCPKG_LIB_PATH ${VCPKG_LIB_PATH})
+ file (TO_NATIVE_PATH "${ffmpeg_LIB_DIR}" FFMPEG_LIB_PATH)
+ string (REPLACE "\\" "\\\\" FFMPEG_LIB_PATH ${FFMPEG_LIB_PATH})
+ file (TO_NATIVE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_LIB_PATH)
+ string (REPLACE "\\" "\\\\" IMAGEMAGICK_LIB_PATH ${IMAGEMAGICK_LIB_PATH})
+ file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS ${ARGS}
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GLEW_LIB_PATH}
                                               ${GLUT_LIB_PATH}
@@ -141,8 +150,11 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND}
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE}_test
+                      PROPERTIES
+                      LABELS interactive3D)
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES

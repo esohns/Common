@@ -111,12 +111,12 @@ install (FILES share/viking_room.obj share/viking_room.png share/vulkan_logo.png
 
 ################ launchers ###############
 
-set (ARGS "-l -t")
+set (ARGS_ "-l -t")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS ${ARGS}
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -124,13 +124,17 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
- file (TO_CMAKE_PATH "${GLFW_LIB_DIR}" GLFW_LIB_PATH)
- file (TO_CMAKE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
- file (TO_CMAKE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
- file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ file (TO_NATIVE_PATH "${GLFW_LIB_DIR}" GLFW_LIB_PATH)
+ string (REPLACE "\\" "\\\\" GLFW_LIB_PATH ${GLFW_LIB_PATH})
+ file (TO_NATIVE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
+ string (REPLACE "\\" "\\\\" PNG_LIB_PATH ${PNG_LIB_PATH})
+ file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ASSIMP_LIB_PATH ${ASSIMP_LIB_PATH})
+ file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS ${ARGS}
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GLFW_LIB_PATH}
                                               ${PNG_LIB_PATH}
@@ -144,6 +148,9 @@ endif ()
 add_test (NAME ${EXECUTABLE}_test
           COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE}_test
+                      PROPERTIES
+                      LABELS interactive3D)
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES

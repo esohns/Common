@@ -119,7 +119,7 @@ elseif (WIN32)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} ${ARGS_}
+          COMMAND ${COMMAND} -l -m 0 -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

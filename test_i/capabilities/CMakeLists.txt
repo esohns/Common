@@ -1,10 +1,11 @@
 if (UNIX)
-# find_library (CAP_LIBRARY libcap.so.2
-#               DOC "searching for libcap")
-# if (NOT CAP_LIBRARY)
-#  message (FATAL_ERROR "could not find libcap, aborting")
-# endif (NOT CAP_LIBRARY)
- pkg_check_modules (PKG_CAP REQUIRED libcap)
+ pkg_check_modules (PKG_CAP libcap)
+ if (PKG_CAP_FOUND)
+  set (CAP_SUPPORT TRUE)
+  add_definitions (-DCAP_SUPPORT)
+  set (CAP_INCLUDE_DIRS ${PKG_CAP_INCLUDE_DIRS})
+  set (CAP_LIBRARIES ${PKG_CAP_LIBRARIES})
+ endif (PKG_CAP_FOUND)
 endif (UNIX)
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
@@ -13,7 +14,11 @@ string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 ############## definitions ###############
 
 ############## includes ###############
-include_directories (${PKG_CAP_INCLUDE_DIRS})
+if (UNIX)
+ if (CAP_SUPPORT)
+  include_directories (${CAP_INCLUDE_DIRS})
+ endif (CAP_SUPPORT)
+endif (UNIX)
 
 include_directories (${ACE_INCLUDE_DIR})
 
@@ -42,7 +47,11 @@ target_sources (${EXECUTABLE}
                 PRIVATE stdafx.h
                 PRIVATE ${${EXECUTABLE}_EXE_SRCS})
 
-target_link_libraries (${EXECUTABLE} ${PKG_CAP_LIBRARIES})
+if (UNIX)
+ if (CAP_SUPPORT)
+  target_link_libraries (${EXECUTABLE} ${CAP_LIBRARIES})
+ endif (CAP_SUPPORT)
+endif (UNIX)
 
 # add PCH
 target_precompile_headers (${EXECUTABLE}
