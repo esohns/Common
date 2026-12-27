@@ -30,16 +30,19 @@ main (int argc,
                 ACE_TEXT (COMMON_LOCALE_EN_US_ASCII_STRING),
                 ACE_TEXT (exception_in.what ())));
     Common_OS_Tools::printLocales ();
-    return -1;
+    return EXIT_FAILURE;
   } catch (...) {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("caught exception in std::locale(\"%s\"), aborting\n"),
                 ACE_TEXT (COMMON_LOCALE_EN_US_ASCII_STRING)));
     Common_OS_Tools::printLocales ();
-    return -1;
+    return EXIT_FAILURE;
   }
 
   ////////////////////////////////////////
+
+  // enable verbatim boolean output
+  std::cout.setf (std::ios::boolalpha);
 
   std::string test_string (ACE_TEXT_ALWAYS_CHAR ("Ù"));
   for (std::string::const_iterator iterator = test_string.begin ();
@@ -47,9 +50,9 @@ main (int argc,
        ++iterator)
   {
     std::cout << "'" << *iterator << "'"
-              << " isalpha: " << (std::isalpha (*iterator, locale) ? ACE_TEXT_ALWAYS_CHAR ("true") : ACE_TEXT_ALWAYS_CHAR ("false"))
+              << " isalpha: " << std::isalpha (*iterator, locale)
               << std::endl;
   } // end FOR
 
-  return 0;
+  return EXIT_SUCCESS;
 }

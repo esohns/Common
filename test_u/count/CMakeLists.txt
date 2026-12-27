@@ -95,9 +95,15 @@ elseif (WIN32)
                          ENVIRONMENT foo=bar)
 endif ()
 
-add_test (NAME ${EXECUTABLE}_test
-          COMMAND "$<SHELL_PATH:$<TARGET_FILE:${EXECUTABLE}>>" -l -t
-          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
+if (UNIX)
+ add_test (NAME ${EXECUTABLE}_test
+           COMMAND ${COMMAND} -l -t
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
+elseif (WIN32)
+ add_test (NAME ${EXECUTABLE}_test
+           COMMAND cmd -c "$<SHELL_PATH:$<TARGET_FILE:${EXECUTABLE}>>" -l -t
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
+endif ()
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
