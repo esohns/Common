@@ -78,7 +78,7 @@ if (UNIX)
  set (SOURCE_FILE "/run/media/eriksohns/ARCHIVE/test.mp3")
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f ${SOURCE_FILE} -l -t"
+                         ARGS "-f ${SOURCE_FILE} -l -m 2 -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                                               ${PROJECT_BINARY_DIR}/src/${CMAKE_BUILD_TYPE}
@@ -93,7 +93,7 @@ elseif (WIN32)
  string (REPLACE "\\" "\\\\" SOURCE_FILE ${SOURCE_FILE})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f ${SOURCE_FILE} -l -t"
+                         ARGS "-f ${SOURCE_FILE} -l -m 2 -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GSTREAMER_LIB_PATH}
                                               ${ACE_LIB_PATH}
@@ -103,7 +103,7 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -f ${SOURCE_FILE} -l -t
+          COMMAND ${COMMAND} -l -t
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

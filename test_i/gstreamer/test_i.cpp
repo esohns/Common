@@ -96,6 +96,7 @@ bus_call (GstBus*     bus,
 enum Test_I_ModeType
 {
   TEST_I_MODE_DEFAULT = 0,
+  TEST_I_MODE_PLAY_MP3,
   ////////////////////////////////////////
   TEST_I_MODE_MAX,
   TEST_I_MODE_INVALID
@@ -121,7 +122,7 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source MP3 file")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source file")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : log to file [")
             << false
@@ -241,6 +242,10 @@ do_work (int argc_in,
   switch (mode_in)
   {
     case TEST_I_MODE_DEFAULT:
+    { // *TODO*
+      break;
+    }
+    case TEST_I_MODE_PLAY_MP3:
     {
       GMainLoop* loop;
 
@@ -494,7 +499,7 @@ ACE_TMAIN (int argc_in,
 
     goto clean;
   } // end IF
-  if (!Common_File_Tools::isReadable (source_file_path))
+  if ((mode_type_e == TEST_I_MODE_PLAY_MP3) && !Common_File_Tools::isReadable (source_file_path))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid argument(s) (was: \"%s\"), aborting\n"),

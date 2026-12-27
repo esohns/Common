@@ -63,16 +63,29 @@ install (TARGETS ${EXECUTABLE}
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_i)
 
 ################ launchers ###############
-file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
-create_target_launcher (${EXECUTABLE}
-                        COMMAND ${COMMAND}
-                        ARGS "12 /bin/bash"
+if (UNIX)
+ add_custom_command (TARGET ${EXECUTABLE} POST_BUILD
+                     COMMAND chmod u+s $<TARGET_FILE:${EXECUTABLE}>
+                     COMMENT "setting SUID bit on ${EXECUTABLE}")
+
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
+ create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
+                         ARGS "12 /bin/bash"
 #                         FORWARD_ARGS
-                        RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
-                        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/capabilities
-                        ENVIRONMENT foo=bar)
+                         RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/capabilities
+                         ENVIRONMENT foo=bar)
 
 ################ tests ###################
-add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} 12 /bin/bash
-          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/capabilities)
+ add_test (NAME setup_suid
+           COMMAND sudo sh -c "chown root:root $<TARGET_FILE:${EXECUTABLE}> && chmod 4755 $<TARGET_FILE:${EXECUTABLE}>")
+ add_test (NAME ${EXECUTABLE}_test
+           COMMAND ${COMMAND} 12 /bin/bash
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/capabilities)
+ add_test (NAME cleanup_suid
+           COMMAND sudo chown $ENV{USER}:$ENV{USER} $<TARGET_FILE:${EXECUTABLE}>)
+ set_tests_properties (setup_suid PROPERTIES FIXTURES_SETUP SuidFixture)
+ set_tests_properties (${EXECUTABLE}_test PROPERTIES FIXTURES_REQUIRED SuidFixture)
+ set_tests_properties (cleanup_suid PROPERTIES FIXTURES_CLEANUP SuidFixture)
+endif (UNIX)
