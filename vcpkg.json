@@ -26,10 +26,12 @@
       "name": "pdcurses",
       "platform": "windows"
     },
+    "qt",
     "sdl3",
     "stb",
     "tinyobjloader",
     "vulkan",
-    "vulkan-utility-libraries"
+    "vulkan-utility-libraries",
+    "wxwidgets"
   ]
 }
