@@ -104,7 +104,7 @@ if (UNIX)
  add_test (NAME setup_suid
            COMMAND sudo sh -c "chown root:root $<TARGET_FILE:${EXECUTABLE}> && chmod 4755 $<TARGET_FILE:${EXECUTABLE}>")
  add_test (NAME ${EXECUTABLE}_test
-           COMMAND ${COMMAND} -l -t -f ${COMMAND}
+           COMMAND ${COMMAND} -l -s -t -f ${COMMAND}
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug)
  add_test (NAME cleanup_suid
            COMMAND sudo chown $ENV{USER}:$ENV{USER} $<TARGET_FILE:${EXECUTABLE}>)
