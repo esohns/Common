@@ -2129,7 +2129,7 @@ retry:
                     ACE_TEXT (Common_Error_Tools::errorToString (GetLastError (), false, false).c_str ())));
       else
         ACE_DEBUG ((LM_WARNING,
-                    ACE_TEXT ("stdout is probably redirected (to \"%s\"), falling back\n"),
+                    ACE_TEXT ("stdout is redirected (to \"%s\"), falling back\n"),
                     path_a));
     } // end IF
     else

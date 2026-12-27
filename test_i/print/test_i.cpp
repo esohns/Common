@@ -200,8 +200,8 @@ do_work (int argc_in,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   // Note: Win32 printing surfaces use device pixels (DPI), not 72 DPI points.
   // Scale Cairo coordinates so your 72-DPI PostScript layout matches physical size:
-  double dpiX = GetDeviceCaps(hdc, LOGPIXELSX);
-  double dpiY = GetDeviceCaps(hdc, LOGPIXELSY);
+  double dpiX = GetDeviceCaps (hdc, LOGPIXELSX);
+  double dpiY = GetDeviceCaps (hdc, LOGPIXELSY);
   cairo_scale (context, dpiX / 72.0, dpiY / 72.0);
 
   StartPage (hdc);

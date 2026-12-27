@@ -73,11 +73,12 @@ install (FILES share/locales/de_DE/LC_MESSAGES/i18n-domain.mo
          DESTINATION "${INSTALL_SHARE_DIR}/${EXECUTABLE}" COMPONENT data)
 
 ################ launchers ###############
+set (ARGS_ "-l -t")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-l -t"
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
@@ -85,12 +86,15 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
- file (TO_CMAKE_PATH "${VCPKG_RELEASE_BIN_DIR}" VCPKG_BIN_PATH)
- file (TO_CMAKE_PATH "${LIBINTL_LIB_DIR}" LIBINTL_LIB_PATH)
- file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ file (TO_NATIVE_PATH "${VCPKG_RELEASE_BIN_DIR}" VCPKG_BIN_PATH)
+ string (REPLACE "\\" "\\\\" VCPKG_BIN_PATH ${VCPKG_BIN_PATH})
+ file (TO_NATIVE_PATH "${LIBINTL_LIB_DIR}" LIBINTL_LIB_PATH)
+ string (REPLACE "\\" "\\\\" LIBINTL_LIB_PATH ${LIBINTL_LIB_PATH})
+ file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-l -t"
+                         ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${VCPKG_BIN_PATH}
                                               ${LIBINTL_LIB_PATH}
@@ -101,7 +105,7 @@ endif ()
 
 ################ tests ###################
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -l -t
+          COMMAND ${COMMAND} ${ARGS_}
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test

@@ -82,7 +82,9 @@ install (TARGETS ${EXECUTABLE}
          EXPORT ${PROJECT_NAME}Targets
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_u)
 
-set (ARGS_ -l -t)
+#-----------------------------------------
+
+set (ARGS_ "-l -t")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
@@ -112,7 +114,7 @@ elseif (WIN32)
 endif ()
 
 add_test (NAME ${EXECUTABLE}_test
-          COMMAND ${COMMAND} -l -t
+          COMMAND ${COMMAND} ${ARGS_}
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
