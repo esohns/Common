@@ -101,7 +101,7 @@ if (UNIX)
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 elseif (WIN32)
  add_test (NAME ${EXECUTABLE}_test
-           COMMAND cmd -c "$<SHELL_PATH:$<TARGET_FILE:${EXECUTABLE}>>" -l -t
+           COMMAND cmd.exe -c "$<SHELL_PATH:$<TARGET_FILE:${EXECUTABLE}>>" -l -t
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/${EXECUTABLE})
 endif ()
 if (WIN32)

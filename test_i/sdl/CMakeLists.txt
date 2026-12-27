@@ -97,10 +97,13 @@ elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
  if (FFTW_SUPPORT)
-  file (TO_CMAKE_PATH "${FFTW_LIB_DIR}" FFTW_LIB_PATH)
+  file (TO_NATIVE_PATH "${FFTW_LIB_DIR}" FFTW_LIB_PATH)
+  string (REPLACE "\\" "\\\\" FFTW_LIB_PATH ${FFTW_LIB_PATH})
  endif (FFTW_SUPPORT)
- file (TO_CMAKE_PATH "${SDL_LIB_DIR}" SDL_LIB_PATH)
- file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ file (TO_NATIVE_PATH "${SDL_LIB_DIR}" SDL_LIB_PATH)
+ string (REPLACE "\\" "\\\\" SDL_LIB_PATH ${SDL_LIB_PATH})
+ file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
+ string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS "-l -t -w"

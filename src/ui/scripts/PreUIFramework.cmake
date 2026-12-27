@@ -350,7 +350,7 @@ if (Qt5_FOUND)
  endif ()
  set (QT5_LIB_DIR "$ENV{QT5_DIR}/../../../bin")
 endif (Qt5_FOUND)
-find_package (Qt6 CONFIG COMPONENTS Core Gui Widgets)
+find_package (Qt6 COMPONENTS Core Gui Widgets)
 if (Qt6_FOUND)
  message (STATUS "qt6 found")
  set (QT6_FOUND ON)
@@ -400,9 +400,9 @@ endif ()
 if (CMAKE_BUILD_TYPE STREQUAL Debug)
  add_definitions (-DwxUSE_LOG_DEBUG)
 endif (CMAKE_BUILD_TYPE STREQUAL Debug)
-find_package (wxWidgets MODULE
-              COMPONENTS base core gl xrc
-              OPTIONAL_COMPONENTS aui adv html media net propgrid qa richtext ribbon stc webview xml)
+find_package (wxWidgets
+              COMPONENTS base core xrc
+              OPTIONAL_COMPONENTS adv aui gl html media net propgrid qa ribbon richtext stc webview xml)
 if (wxWidgets_FOUND)
  message (STATUS "wxWidgets found: ${wxWidgets_ROOT_DIR}")
 # *NOTE*: this defines UNICODE; avoid
