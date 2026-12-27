@@ -19,11 +19,14 @@
 ***************************************************************************/
 #include "stdafx.h"
 
-#include <iostream>
-#include <string>
-
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#else
 #include "sys/capability.h"
 #include "sys/prctl.h"
+#endif // ACE_WIN32 || ACE_WIN64
+
+#include <iostream>
+#include <string>
 
 #include "ace/Get_Opt.h"
 #include "ace/High_Res_Timer.h"

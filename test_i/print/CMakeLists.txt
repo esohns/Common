@@ -135,6 +135,6 @@ add_test (NAME ${EXECUTABLE}_test
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
-                       ENVIRONMENT_MODIFICATION "PATH=PATH=path_list_append:${GTK3_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GTK3_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
 #                       ENVIRONMENT "PATH=${GTK3_LIB_PATH};${ACE_LIB_PATH};%PATH%")
 endif (WIN32)

@@ -1,10 +1,10 @@
 if (UNIX)
-# find_library (CAP_LIBRARY libcap.so.2
-#               DOC "searching for libcap")
-# if (NOT CAP_LIBRARY)
-#  message (FATAL_ERROR "could not find libcap, aborting")
-# endif (NOT CAP_LIBRARY)
- pkg_check_modules (PKG_CAP REQUIRED libcap)
+ pkg_check_modules (PKG_CAP libcap)
+ if (PKG_CAP_FOUND)
+  set (CAP_SUPPORT TRUE)
+  add_definitions (-DCAP_SUPPORT)
+  include_directories (${PKG_CAP_INCLUDE_DIRS})
+ endif (PKG_CAP_FOUND)
 endif (UNIX)
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
@@ -67,6 +67,12 @@ add_dependencies (${EXECUTABLE} Common)
 add_dependencies (${EXECUTABLE} CommonLog)
 add_dependencies (${EXECUTABLE} CommonTimer)
 
+if (UNIX)
+ if (CAP_SUPPORT)
+  target_link_libraries (${EXECUTABLE} PUBLIC ${PKG_CAP_LIBRARIES})
+ endif (CAP_SUPPORT)
+endif (UNIX)
+
 target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_LIBRARY})
 
 target_link_libraries (${EXECUTABLE} PUBLIC Common)
@@ -85,13 +91,13 @@ if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f ${COMMAND} -l -t"
+                         ARGS "-l -t -f ${COMMAND}"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/lib
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug
                          ENVIRONMENT foo=bar)
 
  add_test (NAME ${EXECUTABLE}_test
-           COMMAND ${COMMAND} -f ${COMMAND} -l -t
+           COMMAND ${COMMAND} "-l -t -f ${COMMAND}"
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_u/debug)
 endif (UNIX)
