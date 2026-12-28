@@ -27,7 +27,8 @@ if (CMAKE_BUILD_TYPE STREQUAL Debug)
 endif (CMAKE_BUILD_TYPE STREQUAL Debug)
 find_package (wxWidgets
               COMPONENTS base core xrc
-              OPTIONAL_COMPONENTS adv aui gl html media net propgrid qa ribbon richtext stc webview xml)
+              OPTIONAL_COMPONENTS adv aui gl html net propgrid qa ribbon richtext stc xml)
+#              OPTIONAL_COMPONENTS adv aui gl html media net propgrid qa ribbon richtext stc webview xml)
 if (wxWidgets_FOUND)
  message (STATUS "wxWidgets found: ${wxWidgets_ROOT_DIR}")
 # *NOTE*: this defines UNICODE; avoid
