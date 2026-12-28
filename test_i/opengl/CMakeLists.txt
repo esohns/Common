@@ -99,7 +99,7 @@ install (FILES share/opengl_logo.png
 ################ launchers ###############
 
 set (ARGS_ "-l -t")
-set (ENVIRONMENT "GLUT_FPS=1000")
+set (ENVIRONMENT_GLUT "GLUT_FPS=1000")
 if (UNIX)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
@@ -108,16 +108,14 @@ if (UNIX)
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
-                         ENVIRONMENT ${ENVIRONMENT})
+                         ENVIRONMENT ${ENVIRONMENT_GLUT})
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
-# file (TO_NATIVE_PATH "${LIBNOISE_LIB_DIR}" LIBNOISE_LIB_PATH)
-# string (REPLACE "\\" "\\\\" LIBNOISE_LIB_PATH ${LIBNOISE_LIB_PATH})
  file (TO_NATIVE_PATH "${GLEW_LIB_DIR}" GLEW_LIB_PATH)
  string (REPLACE "\\" "\\\\" GLEW_LIB_PATH ${GLEW_LIB_PATH})
-# file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
-# string (REPLACE "\\" "\\\\" GLUT_LIB_PATH ${GLUT_LIB_PATH})
+ file (TO_NATIVE_PATH "${GLUT_LIB_DIR}" GLUT_LIB_PATH)
+ string (REPLACE "\\" "\\\\" GLUT_LIB_PATH ${GLUT_LIB_PATH})
  file (TO_NATIVE_PATH "${PNG_LIB_DIR}" PNG_LIB_PATH)
  string (REPLACE "\\" "\\\\" PNG_LIB_PATH ${PNG_LIB_PATH})
  file (TO_NATIVE_PATH "${ASSIMP_LIB_DIR}" ASSIMP_LIB_PATH)
@@ -136,16 +134,15 @@ elseif (WIN32)
                          ARGS ${ARGS_}
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${GLEW_LIB_PATH}
-#                                              ${GLUT_LIB_PATH}
+                                              ${GLUT_LIB_PATH}
                                               ${PNG_LIB_PATH}
                                               ${ASSIMP_LIB_PATH}
-#                                              ${LIBNOISE_LIB_PATH}
                                               ${VCPKG_LIB_PATH}
                                               ${FFMPEG_LIB_PATH}
                                               ${IMAGEMAGICK_LIB_PATH}
                                               ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
-                         ENVIRONMENT ${ENVIRONMENT})
+                         ENVIRONMENT ${ENVIRONMENT_GLUT})
 endif ()
 
 ################ tests ###################
@@ -158,6 +155,6 @@ set_tests_properties (${EXECUTABLE}_test
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
-                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GLEW_LIB_PATH};PATH=path_list_append:${PNG_LIB_PATH};PATH=path_list_append:${ASSIMP_LIB_PATH};PATH=path_list_append:${VCPKG_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GLEW_LIB_PATH};PATH=path_list_append:${GLUT_LIB_PATH};PATH=path_list_append:${PNG_LIB_PATH};PATH=path_list_append:${ASSIMP_LIB_PATH};PATH=path_list_append:${VCPKG_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
 #                       ENVIRONMENT "PATH=${GLEW_LIB_PATH};${ACE_LIB_PATH};%PATH%")
 endif (WIN32)
