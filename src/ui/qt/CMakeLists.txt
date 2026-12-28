@@ -1,22 +1,21 @@
-#if (WIN32)
-# cmake_policy (SET CMP0020 OLD)
-#endif (WIN32)
-
 set (LIBRARY ${PROJECT_NAME}UI_Qt)
 add_library (${LIBRARY} STATIC "")
 
 if (UNIX)
- target_compile_options (${LIBRARY} PRIVATE -fPIC)
+# target_compile_options (${LIBRARY} PRIVATE -fPIC)
 endif (UNIX)
 
 target_include_directories (${LIBRARY} PUBLIC
                             "$<BUILD_INTERFACE:${QT_INCLUDE_DIRS}>")
 
 if (WIN32)
-# message (STATUS "ENV{QT5_DIR}: $ENV{QT5_DIR}")
-# set (INCLUDE_DIR "$ENV{QT5_DIR}/../../../include")
- target_include_directories (${LIBRARY} PUBLIC
-                             "$<BUILD_INTERFACE:$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtCore;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtWidgets;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtGui>")
+ if (VCPKG_USE)
+ else ()
+  if (QT5_USE)
+   target_include_directories (${LIBRARY} PUBLIC
+                               "$<BUILD_INTERFACE:$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtCore;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtWidgets;$ENV{LIB_ROOT}/qt/5.15.2/msvc2019_64/include/QtGui>")
+  endif (QT5_USE)
+ endif ()
 endif (WIN32)
 
 target_include_directories (${LIBRARY} PUBLIC
@@ -66,21 +65,10 @@ target_sources (${LIBRARY}
 #add_dependencies (${LIBRARY} Common)
 
 target_link_libraries (${LIBRARY} ${QT_LIBRARIES})
-if (UNIX)
-elseif (WIN32)
-# if (CMAKE_BUILD_TYPE STREQUAL Debug)
-#  target_link_libraries (${LIBRARY} Msvcrtd.lib)
-# else ()
-#  target_link_libraries (${LIBRARY} Msvcrt.lib)
-# endif ()
-endif ()
 
 target_link_libraries (${LIBRARY} ${ACE_LIBRARY})
 
 target_link_libraries (${LIBRARY} Common)
-
-#set_target_properties (${LIBRARY} PROPERTIES DEFINE_SYMBOL COMMON_UI_BUILD_DLL)
-#set_target_properties (${LIBRARY} PROPERTIES VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO} SOVERSION 1)
 
 # add PCH
 target_precompile_headers (${LIBRARY}
@@ -104,6 +92,7 @@ install (FILES
          ${${LIBRARY}_LIB_HDRS}
          DESTINATION ${INSTALL_INCLUDE_DIR}
          COMPONENT include)
+
 install (TARGETS ${LIBRARY}
          EXPORT ${PROJECT_NAME}Targets
          ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
