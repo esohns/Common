@@ -21,13 +21,15 @@
 #ifndef COMMON_UI_WXWIDGETS_COMMON_H
 #define COMMON_UI_WXWIDGETS_COMMON_H
 
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#undef DrawText
+#endif // ACE_WIN32 || ACE_WIN64
+#include "wx/wx.h"
+
 #include <map>
 #include <set>
 #include <string>
 #include <utility>
-
-#undef DrawText
-#include "wx/wx.h"
 
 #include "ace/OS_NS_Thread.h"
 
