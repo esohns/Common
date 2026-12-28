@@ -155,7 +155,7 @@ create_target_launcher (${EXECUTABLE}
 
 create_target_launcher (${EXECUTABLE_2}
                         COMMAND ${COMMAND_2}
-                        ARGS "-l -t"
+#                        ARGS "-l -t"
 #                        FORWARD_ARGS
                         RUNTIME_LIBRARY_DIRS ${wxWidgets_LIB_DIR}
                                              ${ACE_LIB_PATH}

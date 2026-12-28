@@ -54,7 +54,17 @@ if (QT3_FOUND OR QT4_FOUND OR QT5_FOUND OR QT6_FOUND)
  option (QT_SUPPORT "enable qt support" ON)
  if (QT_SUPPORT)
   add_definitions (-DQT_SUPPORT)
-# for QT6
-  add_definitions (-DQT_NO_VERSION_TAGGING)
+  if (Qt6_FOUND)
+   # *TODO*: these need to be set only when QT6 is actually USEd, i.e. move
+   #         these to a SetQTVersion.cmake
+   set (CMAKE_CXX_STANDARD 17)
+   set (CMAKE_CXX_STANDARD_REQUIRED YES)
+
+   add_definitions (-DQT_NO_VERSION_TAGGING)
+
+   if (MSVC)
+    add_compile_options (/Zc:__cplusplus)
+   endif (MSVC)
+  endif (Qt6_FOUND)
  endif (QT_SUPPORT)
 endif (QT3_FOUND OR QT4_FOUND OR QT5_FOUND OR QT6_FOUND)
