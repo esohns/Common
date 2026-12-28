@@ -86,12 +86,14 @@ elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
  file (TO_CMAKE_PATH "${LLAMACPP_LIB_DIR}" LLAMACPP_LIB_PATH)
+ file (TO_CMAKE_PATH "${wxWidgets_LIB_DIR}" WXWIDGETS_LIB_PATH)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
                          ARGS "-m e:\\\\models\\\\Llama-3.1-8B-Instruct-IQ4_XS.gguf -p 0 -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${LLAMACPP_LIB_PATH}
+                                              ${WXWIDGETS_LIB_PATH}
                                               ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/llama
                          ENVIRONMENT "AMD_LOG_LEVEL=4;HSA_OVERRIDE_GFX_VERSION=9.0.0;ROCR_VISIBLE_DEVICES=0;GPU_DEVICE_ORDINAL=0;HIP_VISIBLE_DEVICES=0")

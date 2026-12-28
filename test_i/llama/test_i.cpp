@@ -205,6 +205,43 @@ do_process_arguments (int argc_in,
 }
 
 void
+ggml_log_cb (enum ggml_log_level level,
+             const char* text,
+             void* user_data)
+{
+  //COMMON_TRACE (ACE_TEXT ("::ggml_log_cb"));
+
+  ACE_UNUSED_ARG (user_data);
+
+  // sanity check(s)
+  ACE_ASSERT (text);
+
+  static enum ACE_Log_Priority log_priority_e = LM_DEBUG;
+  switch (level)
+  {
+    case GGML_LOG_LEVEL_NONE:
+    case GGML_LOG_LEVEL_DEBUG:
+      break;
+    case GGML_LOG_LEVEL_INFO:
+      log_priority_e = LM_INFO;
+      break;
+    case GGML_LOG_LEVEL_WARN:
+      log_priority_e = LM_WARNING;
+      break;
+    case GGML_LOG_LEVEL_ERROR:
+      log_priority_e = LM_ERROR;
+      break;
+    case GGML_LOG_LEVEL_CONT:
+      break;
+    default:
+      break;
+  } // end SWITCH
+  ACE_DEBUG ((log_priority_e,
+              ACE_TEXT ("%s"),
+              ACE_TEXT (text)));
+}
+
+void
 do_work (int argc_in,
          ACE_TCHAR* argv_in[],
          int contextSize_in,
@@ -215,18 +252,7 @@ do_work (int argc_in,
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
   // only print errors ?
-  llama_log_set ([] (enum ggml_log_level level, const char * text, void * /* user_data */)
-  {
-#if defined (_DEBUG)
-    if (level >= GGML_LOG_LEVEL_NONE)
-#else
-    if (level >= GGML_LOG_LEVEL_ERROR)
-#endif // _DEBUG
-      ACE_DEBUG (((level >= GGML_LOG_LEVEL_ERROR ? LM_ERROR : LM_DEBUG),
-                  ACE_TEXT ("%s"),
-                  ACE_TEXT (text)));
-  },
-  NULL);
+  llama_log_set (ggml_log_cb, NULL);
 
   // load dynamic backends
   ggml_backend_load_all ();
@@ -357,7 +383,8 @@ do_work (int argc_in,
         ACE_OS::printf (ACE_TEXT_ALWAYS_CHAR ("\033[32m> \033[0m"));
         std::string user;
         std::getline (std::cin, user);
-        if (user.empty ())
+        if (user.empty () ||
+            !ACE_OS::strcmp (user.c_str (), ACE_TEXT_ALWAYS_CHAR ("quit")))
           break;
 
         const char * tmpl = llama_model_chat_template (model, NULL);
