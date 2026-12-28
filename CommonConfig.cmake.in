@@ -1,5 +1,5 @@
 # CommonConfig.cmake.in
-#  Common_INCLUDE_DIRS - include directories for libCommon
+#  Common_INCLUDE_DIRS - include directories for Common
 #  Common_LIBRARIES    - libraries to link against
 
 # Compute paths
