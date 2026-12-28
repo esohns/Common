@@ -89,6 +89,7 @@ target_sources (${LIBRARY}
                 PRIVATE ${absolute_source_files})
 
 add_dependencies (${LIBRARY} Common)
+
 if (UNIX)
  if (X11_SUPPORT)
   target_link_libraries (${LIBRARY} PUBLIC X11)
