@@ -12,8 +12,10 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
  remove_definitions (-DWINVER)
  remove_definitions (-D_WIN32_WINNT)
 
- # *TODO*: remove this and write appropriate #ifdefs in the code
- remove_definitions (-DUNICODE -D_UNICODE)
+ # *TODO*: remove these and use appropriate #ifdefs in the code !
+# remove_definitions (-DUNICODE -D_UNICODE)
+ add_definitions (-D_MBCS)
+ add_compile_options (/UUNICODE /U_UNICODE)
 
  add_definitions (-D_CRT_SECURE_NO_WARNINGS)
  add_definitions (-D_WINSOCK_DEPRECATED_NO_WARNINGS)
