@@ -13,6 +13,10 @@ if (WIN32)
 endif (WIN32)
 target_include_directories (${LIBRARY} PUBLIC
                             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
+if (WIN32)
+ target_include_directories (${LIBRARY} PUBLIC
+                             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../error>)
+endif (WIN32)
 target_include_directories (${LIBRARY} PUBLIC
                             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../event>)
 target_include_directories (${LIBRARY} PUBLIC
@@ -49,15 +53,11 @@ target_sources (${LIBRARY}
                 PRIVATE stdafx.h
                 ${absolute_source_files})
 
-if (WIN32)
- if (LLVM_USE)
-#  target_compile_options (${LIBRARY} PUBLIC -Wno-c++11-narrowing)
- endif (LLVM_USE)
-endif (WIN32)
-
 #*TODO*: use pkg-config instead
 if (WIN32)
  target_link_libraries (${LIBRARY} PUBLIC ${ACE_LIBRARY})
+
+ target_link_libraries (${LIBRARY} PUBLIC ${PROJECT_NAME}Error)
 endif (WIN32)
 target_link_libraries (${LIBRARY} PUBLIC ${PROJECT_NAME}Event)
 target_link_libraries (${LIBRARY} PUBLIC ${PROJECT_NAME}Task)
