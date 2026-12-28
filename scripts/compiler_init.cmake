@@ -8,8 +8,12 @@ if (CMAKE_BUILD_TYPE STREQUAL Release)
 endif (CMAKE_BUILD_TYPE STREQUAL Release)
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
- remove_definitions (/DWINVER)
- remove_definitions (/D_WIN32_WINNT)
+ # *NOTE*: rely on targetver.h alone
+ remove_definitions (-DWINVER)
+ remove_definitions (-D_WIN32_WINNT)
+
+ # *TODO*: remove this and write appropriate #ifdefs in the code
+ remove_definitions (-DUNICODE -D_UNICODE)
 
  add_definitions (-D_CRT_SECURE_NO_WARNINGS)
  add_definitions (-D_WINSOCK_DEPRECATED_NO_WARNINGS)
