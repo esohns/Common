@@ -974,16 +974,17 @@ Common_Timer_Manager_T<ACE_SYNCH_USE,
   {
     DWORD task_index_i = 0;
     task_h =
-#if defined (UNICODE)
-      AvSetMmThreadCharacteristics (ACE_TEXT_ALWAYS_WCHAR (configuration_->taskType.c_str ()),
-#else
-      AvSetMmThreadCharacteristics (ACE_TEXT_ALWAYS_CHAR (configuration_->taskType.c_str ()),
-#endif // UNICODE
-                                    &task_index_i);
+//#if defined (UNICODE)
+//      AvSetMmThreadCharacteristics (ACE_TEXT_ALWAYS_WCHAR (configuration_->taskType.c_str ()),
+//#else
+//      AvSetMmThreadCharacteristics (configuration_->taskType.c_str (),
+//#endif // UNICODE
+      AvSetMmThreadCharacteristicsA (configuration_->taskType.c_str (),
+                                     &task_index_i);
     if (unlikely (!task_h))
     {
       ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("(%s): failed to AvSetMmThreadCharacteristics(\"%s\"): \"%m\", aborting\n"),
+                  ACE_TEXT ("(%s): failed to AvSetMmThreadCharacteristicsA(\"%s\"): \"%m\", aborting\n"),
                   ACE_TEXT (COMMON_TIMER_THREAD_NAME),
                   ACE_TEXT (configuration_->taskType.c_str ())));
       return -1;
