@@ -10,7 +10,11 @@
 #define HAVE_CONFIG_H 1
 #undef RESET_CONFIG_H
 #endif // RESET_CONFIG_H
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+#include "allheaders.h"
+#else
 #include "leptonica/allheaders.h"
+#endif // ACE_WIN32 || ACE_WIN64
 #endif // TESSERACT_SUPPORT
 
 #include <cstdio>

@@ -1,3 +1,6 @@
+set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../src/image/scripts")
+include (png)
+
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 
@@ -73,8 +76,8 @@ install (FILES share/eurotext.png
          DESTINATION "${INSTALL_SHARE_DIR}/${EXECUTABLE}" COMPONENT data)
 
 ################ launchers ###############
-#set (ENVIRONMENT_SDL "")
 if (UNIX)
+ set (ENVIRONMENT_TESSERACT "")
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
@@ -82,13 +85,28 @@ if (UNIX)
 #                          FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
-                         ENVIRONMENT ${ENVIRONMENT_SDL})
+                         ENVIRONMENT ${ENVIRONMENT_TESSERACT})
 elseif (WIN32)
+ file (TO_NATIVE_PATH "$ENV{LIB_ROOT}/tesseract/traineddata" TESSDATA_PREFIX)
+ string (REPLACE "\\" "\\\\" TESSDATA_PREFIX ${TESSDATA_PREFIX})
+ set (ENVIRONMENT_TESSERACT "TESSDATA_PREFIX=${TESSDATA_PREFIX}")
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
+ set (NATIVE_PATHS "")
+ foreach (dir IN LISTS PNG_LIB_DIR)
+  file (TO_NATIVE_PATH "${dir}" native_dir)
+  string (REPLACE "\\" "\\\\" native_dir ${native_dir})
+  list (APPEND NATIVE_PATHS "${native_dir}")
+ endforeach ()
+ list (JOIN NATIVE_PATHS ";" PNG_LIB_PATH)
  if (TESSERACT_SUPPORT)
-  file (TO_NATIVE_PATH "${TESSERACT_LIB_DIR}" TESSERACT_LIB_PATH)
-  string (REPLACE "\\" "\\\\" TESSERACT_LIB_PATH ${TESSERACT_LIB_PATH})
+  set (NATIVE_PATHS "")
+  foreach (dir IN LISTS TESSERACT_LIB_DIR)
+   file (TO_NATIVE_PATH "${dir}" native_dir)
+   string (REPLACE "\\" "\\\\" native_dir ${native_dir})
+   list (APPEND NATIVE_PATHS "${native_dir}")
+  endforeach ()
+  list (JOIN NATIVE_PATHS ";" TESSERACT_LIB_PATH)
  endif (TESSERACT_SUPPORT)
  file (TO_NATIVE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
  string (REPLACE "\\" "\\\\" ACE_LIB_PATH ${ACE_LIB_PATH})
@@ -96,10 +114,11 @@ elseif (WIN32)
                          COMMAND ${COMMAND}
                          ARGS "-f share\\\\eurotext.png -l -t"
 #                          FORWARD_ARGS
-                         RUNTIME_LIBRARY_DIRS ${TESSERACT_LIB_PATH}
+                         RUNTIME_LIBRARY_DIRS ${PNG_LIB_PATH}
+                                              ${TESSERACT_LIB_PATH}
                                               ${ACE_LIB_PATH}
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
-                         ENVIRONMENT ${ENVIRONMENT_SDL})
+                         ENVIRONMENT ${ENVIRONMENT_TESSERACT})
 endif ()
 
 ################ tests ###################
@@ -109,6 +128,6 @@ add_test (NAME ${EXECUTABLE}_test
 if (WIN32)
  set_tests_properties (${EXECUTABLE}_test
                        PROPERTIES
-                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${TESSERACT_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
-#                       ENVIRONMENT "PATH=${TESSERACT_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${PNG_LIB_PATH};PATH=path_list_append:${TESSERACT_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${PNG_LIB_PATH};PATH=${TESSERACT_LIB_PATH};${ACE_LIB_PATH};%PATH%")
 endif (WIN32)
