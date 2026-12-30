@@ -51,7 +51,7 @@ TARGET_DIRECTORY=${ACE_ROOT}/ace
 ORIGINAL_CONFIGURATION_FILE=${SOURCE_DIRECTORY}/config-${PLATFORM}.h
 [ ! -f ${ORIGINAL_CONFIGURATION_FILE} ] && echo "ERROR: file not readable (was: \"${ORIGINAL_CONFIGURATION_FILE}\"), aborting" && exit 1
 CONFIGURATION_FILE=config.h
-cp -f ${ORIGINAL_CONFIGURATION_FILE} ${SOURCE_DIRECTORY}/${CONFIGURATION_FILE} >/dev/null 2>&1
+cp -p -f ${ORIGINAL_CONFIGURATION_FILE} ${SOURCE_DIRECTORY}/${CONFIGURATION_FILE} >/dev/null 2>&1
 [ $? -ne 0 ] && echo "ERROR: failed to cp \"${ORIGINAL_CONFIGURATION_FILE}\", aborting" && exit 1
 mv -f ${SOURCE_DIRECTORY}/${CONFIGURATION_FILE} ${TARGET_DIRECTORY} >/dev/null 2>&1
 [ $? -ne 0 ] && echo "ERROR: failed to mv \"${SOURCE_DIRECTORY}/${CONFIGURATION_FILE}\", aborting" && exit 1
@@ -65,7 +65,7 @@ TARGET_DIRECTORY=${ACE_ROOT}/include/makeinclude
 ORIGINAL_MACROS_FILE=${SOURCE_DIRECTORY}/platform_macros_${PLATFORM}.GNU
 [ ! -f ${ORIGINAL_CONFIGURATION_FILE} ] && echo "ERROR: file not readable (was: \"${ORIGINAL_CONFIGURATION_FILE}\"), aborting" && exit 1
 MACROS_FILE=platform_macros.GNU
-cp -f ${ORIGINAL_MACROS_FILE} ${SOURCE_DIRECTORY}/${MACROS_FILE} >/dev/null 2>&1
+cp -p -f ${ORIGINAL_MACROS_FILE} ${SOURCE_DIRECTORY}/${MACROS_FILE} >/dev/null 2>&1
 [ $? -ne 0 ] && echo "ERROR: failed to cp \"${ORIGINAL_MACROS_FILE}\", aborting" && exit 1
 if [ ${BITNESS} -ne 32 ]; then
  sed -e "s/buildbits=32/buildbits=${BITNESS}/g" -i -s ${SOURCE_DIRECTORY}/${MACROS_FILE} >/dev/null
