@@ -76,8 +76,9 @@ install (FILES share/eurotext.png
          DESTINATION "${INSTALL_SHARE_DIR}/${EXECUTABLE}" COMPONENT data)
 
 ################ launchers ###############
+file (TO_NATIVE_PATH "$ENV{LIB_ROOT}/tesseract/traineddata" TESSDATA_PREFIX)
 if (UNIX)
- set (ENVIRONMENT_TESSERACT "")
+ set (ENVIRONMENT_TESSERACT "TESSDATA_PREFIX=${TESSDATA_PREFIX}")
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
@@ -87,7 +88,6 @@ if (UNIX)
                          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/${EXECUTABLE}
                          ENVIRONMENT ${ENVIRONMENT_TESSERACT})
 elseif (WIN32)
- file (TO_NATIVE_PATH "$ENV{LIB_ROOT}/tesseract/traineddata" TESSDATA_PREFIX)
  string (REPLACE "\\" "\\\\" TESSDATA_PREFIX ${TESSDATA_PREFIX})
  set (ENVIRONMENT_TESSERACT "TESSDATA_PREFIX=${TESSDATA_PREFIX}")
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
