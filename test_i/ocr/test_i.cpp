@@ -43,7 +43,8 @@
 
 #include "common_log_tools.h"
 
-#define TEST_I_SOURCE_FILE_NAME "eurotext.png"
+#define TEST_I_SOURCE_FILE_NAME           "eurotext.png"
+#define TEST_I_TESSERACT_DEFAULT_LANGUAGE "eng"
 
 void
 do_print_usage (const std::string& programName_in)
@@ -65,22 +66,38 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-a [STRING]: language [")
+#if defined (TESSERACT_SUPPORT)
+            << ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_DEFAULT_LANGUAGE)
+#else
+            << ACE_TEXT_ALWAYS_CHAR ("")
+#endif // TESSERACT_SUPPORT
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  char* env_p = NULL;
+#if defined (TESSERACT_SUPPORT)
+  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+#endif // TESSERACT_SUPPORT
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-d [PATH]  : data directory [")
+            << (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""))
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
   std::string source_file_path = path_root;
   source_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   source_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]: source image file [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]  : source image file [")
             << source_file_path
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l       : log to a file [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-l         : log to a file [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t       : trace information [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-t         : trace information [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("-v       : print version information and exit [")
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-v         : print version information and exit [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
@@ -89,6 +106,8 @@ do_print_usage (const std::string& programName_in)
 bool
 do_process_arguments (int argc_in,
                       ACE_TCHAR** argv_in, // cannot be const...
+                      std::string& language_out,
+                      std::string& dataPath_out,
                       std::string& sourceFilePath_out,
                       bool& logToFile_out,
                       bool& traceInformation_out,
@@ -101,7 +120,17 @@ do_process_arguments (int argc_in,
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
                                                       false);
 
-         // initialize results
+  // initialize results
+  language_out.clear ();
+#if defined (TESSERACT_SUPPORT)
+  language_out = ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_DEFAULT_LANGUAGE);
+#endif // TESSERACT_SUPPORT
+  dataPath_out.clear ();
+  char* env_p = NULL;
+#if defined (TESSERACT_SUPPORT)
+  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+  dataPath_out = (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""));
+#endif // TESSERACT_SUPPORT
   sourceFilePath_out = path_root;
   sourceFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   sourceFilePath_out += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
@@ -111,7 +140,7 @@ do_process_arguments (int argc_in,
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("f:ltv"),
+                               ACE_TEXT ("a:d:f:ltv"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -122,6 +151,16 @@ do_process_arguments (int argc_in,
   {
     switch (option)
     {
+      case 'a':
+      {
+        language_out = ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
+      case 'd':
+      {
+        dataPath_out = ACE_TEXT_ALWAYS_CHAR (argument_parser.opt_arg ());
+        break;
+      }
       case 'f':
       {
         sourceFilePath_out =
@@ -178,17 +217,25 @@ do_process_arguments (int argc_in,
 }
 
 void
-do_work (const std::string& sourceFilePath_in)
+do_work (const std::string& language_in,
+         const std::string& dataPath_in,
+         const std::string& sourceFilePath_in)
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
+
+  const char* version_p = tesseract::TessBaseAPI::Version ();
+  ACE_ASSERT (version_p);
+  ACE_DEBUG ((LM_DEBUG,
+              ACE_TEXT ("tesseract version: \"%s\"\n"),
+              ACE_TEXT (version_p)));
 
   char* text_p = NULL;
 
   tesseract::TessBaseAPI* api_p = new tesseract::TessBaseAPI ();
   ACE_ASSERT (api_p);
 
-  if (api_p->Init (NULL,
-                   ACE_TEXT_ALWAYS_CHAR ("eng")))
+  if (api_p->Init (dataPath_in.empty () ? NULL : dataPath_in.c_str (),
+                   language_in.c_str ()))
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to tesseract::TessBaseAPI::Init(), returning\n")));
@@ -265,6 +312,16 @@ ACE_TMAIN (int argc_in,
                                                       ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_I_SUBDIRECTORY),
                                                       false);
 
+  std::string language_string;
+#if defined (TESSERACT_SUPPORT)
+  language_string = ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_DEFAULT_LANGUAGE);
+#endif // TESSERACT_SUPPORT
+  std::string data_path;
+  char* env_p = NULL;
+#if defined (TESSERACT_SUPPORT)
+  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+  data_path = (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""));
+#endif // TESSERACT_SUPPORT
   std::string source_file_path = path_root;
   source_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   source_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
@@ -276,6 +333,8 @@ ACE_TMAIN (int argc_in,
   // step1b: parse/process/validate configuration
   if (!do_process_arguments (argc_in,
                              argv_in,
+                             language_string,
+                             data_path,
                              source_file_path,
                              log_to_file,
                              trace_information,
@@ -323,7 +382,9 @@ ACE_TMAIN (int argc_in,
 
   timer.start ();
   // step2: do actual work
-  do_work (source_file_path);
+  do_work (language_string,
+           data_path,
+           source_file_path);
   timer.stop ();
 
   // debug info
