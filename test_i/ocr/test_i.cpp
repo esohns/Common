@@ -6,6 +6,7 @@
 #endif // HAVE_CONFIG_H
 #undef HAVE_CONFIG_H
 #include "tesseract/baseapi.h"
+#include "tesseract/renderer.h"
 #if defined (RESET_CONFIG_H)
 #define HAVE_CONFIG_H 1
 #undef RESET_CONFIG_H
@@ -44,7 +45,9 @@
 #include "common_log_tools.h"
 
 #define TEST_I_SOURCE_FILE_NAME           "eurotext.png"
+#define TEST_I_TARGET_FILE_NAME_BASE      "output"
 #define TEST_I_TESSERACT_DEFAULT_LANGUAGE "eng"
+#define TEST_I_TESSERACT_ENV_DATA_PREFIX  "TESSDATA_PREFIX"
 
 void
 do_print_usage (const std::string& programName_in)
@@ -76,7 +79,8 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   char* env_p = NULL;
 #if defined (TESSERACT_SUPPORT)
-  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+  env_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_ENV_DATA_PREFIX));
 #endif // TESSERACT_SUPPORT
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-d [PATH]  : data directory [")
             << (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""))
@@ -90,6 +94,10 @@ do_print_usage (const std::string& programName_in)
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-l         : log to a file [")
+            << false
+            << ACE_TEXT_ALWAYS_CHAR ("]")
+            << std::endl;
+  std::cout << ACE_TEXT_ALWAYS_CHAR ("-p         : make a PDF [")
             << false
             << ACE_TEXT_ALWAYS_CHAR ("]")
             << std::endl;
@@ -110,6 +118,7 @@ do_process_arguments (int argc_in,
                       std::string& dataPath_out,
                       std::string& sourceFilePath_out,
                       bool& logToFile_out,
+                      bool& makePdf_out,
                       bool& traceInformation_out,
                       bool& printVersionAndExit_out)
 {
@@ -128,19 +137,21 @@ do_process_arguments (int argc_in,
   dataPath_out.clear ();
   char* env_p = NULL;
 #if defined (TESSERACT_SUPPORT)
-  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+  env_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_ENV_DATA_PREFIX));
   dataPath_out = (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""));
 #endif // TESSERACT_SUPPORT
   sourceFilePath_out = path_root;
   sourceFilePath_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   sourceFilePath_out += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
   logToFile_out = false;
+  makePdf_out = false;
   traceInformation_out = false;
   printVersionAndExit_out = false;
 
   ACE_Get_Opt argument_parser (argc_in,
                                argv_in,
-                               ACE_TEXT ("a:d:f:ltv"),
+                               ACE_TEXT ("a:d:f:lptv"),
                                1,                         // skip command name
                                1,                         // report parsing errors
                                ACE_Get_Opt::PERMUTE_ARGS, // ordering
@@ -170,6 +181,11 @@ do_process_arguments (int argc_in,
       case 'l':
       {
         logToFile_out = true;
+        break;
+      }
+      case 'p':
+      {
+        makePdf_out = true;
         break;
       }
       case 't':
@@ -219,29 +235,51 @@ do_process_arguments (int argc_in,
 void
 do_work (const std::string& language_in,
          const std::string& dataPath_in,
+         bool makePdf_in,
          const std::string& sourceFilePath_in)
 {
   COMMON_TRACE (ACE_TEXT ("::do_work"));
 
-  const char* version_p = tesseract::TessBaseAPI::Version ();
-  ACE_ASSERT (version_p);
-  ACE_DEBUG ((LM_DEBUG,
-              ACE_TEXT ("tesseract version: \"%s\"\n"),
-              ACE_TEXT (version_p)));
-
-  char* text_p = NULL;
-
   tesseract::TessBaseAPI* api_p = new tesseract::TessBaseAPI ();
   ACE_ASSERT (api_p);
 
-  if (api_p->Init (dataPath_in.empty () ? NULL : dataPath_in.c_str (),
-                   language_in.c_str ()))
+  int result = api_p->Init (dataPath_in.empty () ? NULL : dataPath_in.c_str (),
+                            language_in.c_str ()); 
+  if (result)
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to tesseract::TessBaseAPI::Init(), returning\n")));
     return;
   } // end IF
 
+  tesseract::TessPDFRenderer* renderer_p = NULL;
+  bool result_2;
+  if (!makePdf_in)
+    goto continue_;
+
+  renderer_p =
+    new tesseract::TessPDFRenderer (ACE_TEXT_ALWAYS_CHAR (TEST_I_TARGET_FILE_NAME_BASE),
+                                    api_p->GetDatapath (),
+                                    false);
+  ACE_ASSERT (renderer_p);
+  if (!renderer_p->happy ())
+  { // *NOTE*: check if "pdf.ttf" exists in tessdata
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to initialize PDF renderer (), returning\n")));
+    goto clean;
+  } // end IF
+
+  result_2 = api_p->ProcessPages (sourceFilePath_in.c_str (),
+                                  NULL,
+                                  0,
+                                  renderer_p);
+  if (!result_2)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to tesseract::TessBaseAPI::ProcessPages(), returning\n")));
+
+  goto clean;
+
+continue_:
   Pix* image_p = pixRead (sourceFilePath_in.c_str ());
   if (!image_p)
   {
@@ -256,16 +294,17 @@ do_work (const std::string& language_in,
   api_p->SetImage (image_p);
   pixDestroy (&image_p);
 
-  text_p = api_p->GetUTF8Text ();
+  char* text_p = api_p->GetUTF8Text ();
   if (text_p)
     ACE_DEBUG ((LM_INFO,
                 ACE_TEXT ("OCR output: \"%s\"\n"),
                 ACE_TEXT (text_p)));
+  delete [] text_p;
 
+clean:
   // clean up
   api_p->End ();
   delete api_p;
-  delete [] text_p;
 }
 
 COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, COMMON_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (Common_PACKAGE_VERSION_FULL), version_string), version_string)
@@ -319,13 +358,15 @@ ACE_TMAIN (int argc_in,
   std::string data_path;
   char* env_p = NULL;
 #if defined (TESSERACT_SUPPORT)
-  env_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("TESSDATA_PREFIX"));
+  env_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (TEST_I_TESSERACT_ENV_DATA_PREFIX));
   data_path = (env_p ? env_p : ACE_TEXT_ALWAYS_CHAR (""));
 #endif // TESSERACT_SUPPORT
   std::string source_file_path = path_root;
   source_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   source_file_path += ACE_TEXT_ALWAYS_CHAR (TEST_I_SOURCE_FILE_NAME);
   bool log_to_file = false;
+  bool make_pdf = false;
   bool trace_information = false;
   bool print_version_and_exit = false;
   std::string log_file_name;
@@ -337,6 +378,7 @@ ACE_TMAIN (int argc_in,
                              data_path,
                              source_file_path,
                              log_to_file,
+                             make_pdf,
                              trace_information,
                              print_version_and_exit))
   {
@@ -373,6 +415,12 @@ ACE_TMAIN (int argc_in,
 
   if (print_version_and_exit)
   {
+    const char* version_p = tesseract::TessBaseAPI::Version ();
+    ACE_ASSERT (version_p);
+    std::cout << ACE_TEXT_ALWAYS_CHAR ("tesseract version: ")
+              << version_p
+              << std::endl;
+
     do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     result = EXIT_SUCCESS;
@@ -384,6 +432,7 @@ ACE_TMAIN (int argc_in,
   // step2: do actual work
   do_work (language_string,
            data_path,
+           make_pdf,
            source_file_path);
   timer.stop ();
 
