@@ -187,6 +187,12 @@ common_error_win32_debugheap_message_hook (int reportType_in,
 #endif // ACE_WIN32 || ACE_WIN64
 
 void
+common_error_default_exit_function ()
+{
+  COMMON_TRACE (ACE_TEXT ("common_error_default_exit_function"));
+}
+
+void
 common_error_default_terminate_function ()
 {
   COMMON_TRACE (ACE_TEXT ("common_error_default_terminate_function"));
@@ -222,6 +228,11 @@ Common_Error_Tools::initialize ()
 
 continue_:
 #endif // ACE_WIN32 || ACE_WIN64
+
+  int result = ACE_OS::atexit (common_error_default_exit_function);
+  if (unlikely (result == -1))
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_OS::atexit(): \"%m\", continuing\n")));
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   Common_Error_Tools::terminateHandler =

@@ -313,6 +313,57 @@ if (WEBKIT_SUPPORT OR CEF_SUPPORT)
                             REUSE_FROM ${EXECUTABLE})
 endif (WEBKIT_SUPPORT OR CEF_SUPPORT)
 
+############## next target ###############
+set (EXECUTABLE_5 gtk_5)
+
+set (${EXECUTABLE_5}_EXE_SRCS
+#     stdafx.cpp
+     stdafx.h
+     test_i_5.cpp)
+
+add_executable (${EXECUTABLE_5}
+                EXCLUDE_FROM_ALL)
+
+set_property (TARGET ${EXECUTABLE_5} PROPERTY FOLDER "test_i")
+
+target_sources (${EXECUTABLE_5}
+#                PRIVATE stdafx.cpp
+                PRIVATE stdafx.h
+                PRIVATE ${${EXECUTABLE_5}_EXE_SRCS})
+
+#add_dependencies (${EXECUTABLE_5} ACE)
+
+add_dependencies (${EXECUTABLE_5} Common)
+add_dependencies (${EXECUTABLE_5} CommonLog)
+add_dependencies (${EXECUTABLE_5} CommonTimer)
+add_dependencies (${EXECUTABLE_5} CommonUI)
+add_dependencies (${EXECUTABLE_5} CommonUI_GTK)
+
+#add_dependencies (${EXECUTABLE_5} Common_Test_I)
+
+if (UNIX)
+ if (CMAKE_COMPILER_IS_GNUCXX)
+  target_link_options (${EXECUTABLE_5} PUBLIC "-rdynamic")
+ else ()
+  target_link_options (${EXECUTABLE_5} PUBLIC "-Wl,--export-dynamic")
+ endif (CMAKE_COMPILER_IS_GNUCXX)
+endif (UNIX)
+
+target_link_libraries (${EXECUTABLE_5} PUBLIC ${GTK_LIBRARIES})
+
+target_link_libraries (${EXECUTABLE_5} PUBLIC ${ACE_LIBRARY})
+
+target_link_libraries (${EXECUTABLE_5} PUBLIC Common)
+target_link_libraries (${EXECUTABLE_5} PUBLIC CommonLog)
+target_link_libraries (${EXECUTABLE_5} PUBLIC CommonTimer)
+target_link_libraries (${EXECUTABLE_5} PUBLIC CommonUI)
+target_link_libraries (${EXECUTABLE_5} PUBLIC CommonUI_GTK)
+
+# add PCH
+target_precompile_headers (${EXECUTABLE_5}
+                           REUSE_FROM ${EXECUTABLE})
+
+############### installation #############
 set (ui_definition_file "")
 if (GTK4_USE)
  set (ui_definition_file ${EXECUTABLE}.gtk4)
@@ -325,7 +376,6 @@ elseif (GTK2_USE)
  file (TO_CMAKE_PATH $ENV{LIB_ROOT}/gtk2/bin GTK_LIB_PATH)
 endif ()
 
-############### installation #############
 install (TARGETS ${EXECUTABLE} ${EXECUTABLE_2} ${EXECUTABLE_3}
          EXPORT ${PROJECT_NAME}Targets
          RUNTIME DESTINATION ${INSTALL_BIN_DIR} COMPONENT test_i)
@@ -401,7 +451,6 @@ install (FILES share/opengl_logo.png
          DESTINATION "${INSTALL_SHARE_DIR}/${EXECUTABLE}" COMPONENT data)
 
 ################ launchers ###############
-
 set (ARGS "-l -t")
 if (UNIX)
  if (GTK_USE)
@@ -458,6 +507,16 @@ if (UNIX)
                           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                           ENVIRONMENT ${ENVIRONMENT})
  endif (WEBKIT_SUPPORT)
+
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${EXECUTABLE_5}" COMMAND_5)
+ create_target_launcher (${EXECUTABLE_5}
+                         COMMAND ${COMMAND_5}
+                         ARGS ${ARGS}
+ #                         FORWARD_ARGS
+                         RUNTIME_LIBRARY_DIRS ${GTK_LIB_PATH}
+                                              ${ACE_LIB_PATH}
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
+                         ENVIRONMENT ${ENVIRONMENT})
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
@@ -547,6 +606,18 @@ elseif (WIN32)
                           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
                           ENVIRONMENT ${ENVIRONMENT})
  endif (CEF_SUPPORT)
+
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE_5}.exe" COMMAND_5)
+ string (REPLACE "\\" "\\\\" COMMAND_5 ${COMMAND_5})
+ create_target_launcher (${EXECUTABLE_5}
+                         COMMAND ${COMMAND_5}
+                         ARGS ${ARGS}
+ #                         FORWARD_ARGS
+                         RUNTIME_LIBRARY_DIRS ${GLEW_LIB_PATH}
+                                              ${GTK_LIB_PATH}
+                                              ${ACE_LIB_PATH}
+                         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE}
+                         ENVIRONMENT ${ENVIRONMENT})
 endif ()
 
 ################ tests ###################
@@ -603,3 +674,16 @@ if (WEBKIT_SUPPORT OR CEF_SUPPORT)
 #                       ENVIRONMENT "PATH=${GTK_LIB_PATH};${ACE_LIB_PATH};%PATH%")
  endif (WIN32)
 endif (WEBKIT_SUPPORT OR CEF_SUPPORT)
+
+add_test (NAME ${EXECUTABLE_5}_test
+          COMMAND ${COMMAND_5} -l -t
+          WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test_i/ui/${EXECUTABLE})
+set_tests_properties (${EXECUTABLE_5}_test
+                      PROPERTIES
+                      LABELS interactiveGUI)
+if (WIN32)
+ set_tests_properties (${EXECUTABLE_5}_test
+                       PROPERTIES
+                       ENVIRONMENT_MODIFICATION "PATH=path_list_append:${GTK_LIB_PATH};PATH=path_list_append:${ACE_LIB_PATH}")
+#                       ENVIRONMENT "PATH=${GTK_LIB_PATH};${ACE_LIB_PATH};%PATH%")
+endif (WIN32)

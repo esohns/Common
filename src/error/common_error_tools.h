@@ -51,6 +51,9 @@ common_error_win32_debugheap_message_hook (int,
 #endif // ACE_WIN32 || ACE_WIN64
 
 void
+common_error_default_exit_function ();
+
+void
 common_error_default_terminate_function ();
 
 class Common_Error_Tools
