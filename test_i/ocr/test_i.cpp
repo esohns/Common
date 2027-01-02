@@ -280,8 +280,8 @@ do_work (const std::string& language_in,
   goto clean;
 
 continue_:
-  Pix* image_p = pixRead (sourceFilePath_in.c_str ());
-  if (!image_p)
+  PIX* pix_p = pixRead (sourceFilePath_in.c_str ());
+  if (!pix_p)
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("failed to pixRead(\"%s\"), returning\n"),
@@ -291,8 +291,8 @@ continue_:
     return;
   } // end IF
 
-  api_p->SetImage (image_p);
-  pixDestroy (&image_p);
+  api_p->SetImage (pix_p);
+  pixDestroy (&pix_p);
 
   char* text_p = api_p->GetUTF8Text ();
   if (text_p)
